@@ -105,7 +105,7 @@ Ce métier, à mi-chemin entre l'analyste et le développeur, a même reçu un n
 | **dbt OSS** | Open source (Apache 2.0) | Gratuit | L'outil en ligne de commande, entièrement open source : **c'est celui que nous utilisons** |
 | **dbt** | Propriétaire | Gratuit | Le même outil, avec des fonctions en plus : analyse du SQL avant exécution, autocomplétion, extension VS Code |
 | **dbt platform** | Propriétaire | Payant | Une version hébergée : éditeur en ligne, planification des exécutions, interface web |
-| **dbt Core** | Open source (Apache 2.0) | Gratuit | L'ancienne version (v1), en Python, encore très présente en entreprise |
+| **dbt core** | Open source (Apache 2.0) | Gratuit | L'ancienne version (v1) |
 
 :::{.callout-note}
 ## dbt OSS ou dbt : quelle différence ?
