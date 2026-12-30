@@ -69,10 +69,10 @@ La dernière commande doit répondre `dbt-oss 2.` suivi du numéro de version.
 
 ## Étape 2 : créer le projet dbt
 
-Un projet dbt, c'est un dossier avec deux fichiers de configuration et un dossier `models/`. On le crée à la main :
+Un projet dbt, c'est un dossier avec deux fichiers de configuration et un dossier `models/`. On le crée à la main, avec à côté un dossier `scripts/` pour le code Python :
 
 ```bash
-mkdir -p commandes/models/staging
+mkdir -p scripts commandes/models/staging
 cd commandes
 ```
 
@@ -82,11 +82,12 @@ cd commandes
 commandes-dbt/
 ├── pyproject.toml          # les outils : dbt, duckdb
 ├── uv.lock                 # leurs versions exactes
+├── scripts/
+│   └── load_data.py  # charge les données brutes
 └── commandes/              # le projet dbt
     ├── dbt_project.yml     # la carte d'identité du projet
     ├── profiles.yml        # la connexion à la base
     ├── .gitignore          # ce que git doit ignorer
-    ├── charger_donnees.py  # le script qui charge les données
     └── models/
         └── staging/        # vos premiers modèles
 ```
@@ -129,7 +130,7 @@ La ligne `profile: commandes` du premier fichier désigne le bloc `commandes:` d
 
 :::{.callout-tip}
 ## Chacun son schéma
-Remplacez `prenom` par le vôtre, en minuscules et sans accent. Ici, vous êtes seul sur votre fichier DuckDB, mais en entreprise la base est partagée : si deux personnes construisent `stg_commandes` dans le même schéma, chacune écrase le travail de l'autre. Prenez l'habitude dès maintenant.
+Remplacez `<user>` par votre identifiant, chevrons compris. Utilisez des minuscules et des `_`, mais **pas de tiret**. Ici, vous êtes seul sur votre fichier DuckDB, mais en entreprise la base est partagée : si deux personnes construisent `stg_commandes` dans le même schéma, chacune écrase le travail de l'autre. Prenez l'habitude dès maintenant.
 :::
 
 Vérifiez la connexion :
@@ -159,15 +160,18 @@ Avec DuckDB, il n'y a pas d'identifiant, on peut donc garder ce fichier dans le 
 
 ## Étape 4 : charger les données brutes
 
-dbt est le **T** de l'ELT : il ne charge rien. C'est un petit script Python qui s'en occupe. Créez-le dans `commandes/` :
+dbt est le **T** de l'ELT : il ne charge rien. C'est un petit script Python qui s'en occupe. Il ne fait pas partie du projet dbt : créez-le dans `scripts/`, à côté de `commandes/`.
 
 ```python
-# charger_donnees.py
+# scripts/load_data.py
+from pathlib import Path
+
 import duckdb
 
 URL = "https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt"
+BASE = Path(__file__).parents[1] / "commandes" / "commandes.duckdb"
 
-connexion = duckdb.connect("commandes.duckdb")
+connexion = duckdb.connect(BASE)
 connexion.execute("CREATE SCHEMA IF NOT EXISTS raw")
 
 for table in ["commandes", "fournisseurs"]:
@@ -180,8 +184,12 @@ for table in ["commandes", "fournisseurs"]:
 connexion.close()
 ```
 
+`BASE` part de l'emplacement du script (`__file__`) et remonte jusqu'à la racine : la base est toujours créée dans `commandes/`, là où dbt la cherche, quel que soit le dossier d'où vous lancez le script.
+
+Depuis `commandes/`, on remonte d'un cran avec `..` :
+
 ```bash
-uv run python charger_donnees.py
+uv run python ../scripts/charger_donnees.py
 ```
 
 ```
@@ -271,7 +279,7 @@ uv run dbt run
 ```
 
 ```
- Succeeded model dev_prenom.stg_commandes (view) [1 of 1 in 0.01s]
+ Succeeded model dev_fabienhos.stg_commandes (view) [1 of 1 in 0.01s]
 
 ==================== Execution Summary =====================
 Finished 'run' successfully for target 'dev' [304ms]
@@ -279,7 +287,7 @@ Processed: 1 model
 Summary: 1 total | 1 success
 ```
 
-dbt a créé une **vue** nommée `stg_commandes` dans votre schéma, `dev_prenom`. On repose la question, cette fois au modèle. Pour l'appeler, on utilise `ref()` et non plus `source()` :
+dbt a créé une **vue** nommée `stg_commandes` dans votre schéma (ici, `dev_fabienhos`). On repose la question, cette fois au modèle. Pour l'appeler, on utilise `ref()` et non plus `source()` :
 
 ```bash
 uv run dbt show --inline "select max(quantite) as plus_grande_quantite from {{ ref('stg_commandes') }}"
