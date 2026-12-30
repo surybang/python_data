@@ -125,7 +125,7 @@ fournisseurs as (
 
 ),
 
-final as (
+jointure as (
 
     select
         commandes.id_commande,
@@ -134,22 +134,28 @@ final as (
         commandes.date_livraison,
         commandes.quantite,
         fournisseurs.delai_promis_jours,
-        commandes.date_livraison - commandes.date_commande as delai_reel_jours,
-        commandes.date_livraison - commandes.date_commande
-        > fournisseurs.delai_promis_jours as est_en_retard
+        commandes.date_livraison - commandes.date_commande as delai_reel_jours
     from commandes
     left join fournisseurs
         on commandes.id_fournisseur = fournisseurs.id_fournisseur
+
+),
+
+final as (
+
+    select
+        *,
+        delai_reel_jours > delai_promis_jours as est_en_retard
+    from jointure
 
 )
 
 select * from final
 ```
+Décortiquons ce qui se passe ici :
 
-C'est un peu long pour une jointure, mais cette forme a un intérêt :
-
-- les premiers blocs `with` listent les **entrées** : en lisant le haut du fichier, on sait de quoi dépend le modèle ;
-- le bloc `final` contient la logique ;
+- les premiers blocs `with` listent les **entrées** : en lisant le haut du fichier, on sait de quoi dépend le modèle
+- les blocs suivants avancent d'une étape à la fois : `jointure` calcule le délai, `final` le compare au délai promis. `est_en_retard` vaut vrai ou faux
 - pour comprendre un problème, on remplace la dernière ligne par `select * from commandes`, le temps de regarder.
 
 ### 🧠 À vous de réfléchir
@@ -199,7 +205,7 @@ final as (
 select * from final
 ```
 
-La règle du retard est écrite **une seule fois**, dans `fct_commandes`. Ici, on se contente de compter. Le jour où la règle change, il n'y a qu'un fichier à modifier.
+La règle du retard est écrite dans `fct_commandes`. Ici, on se contente de compter. Le jour où la règle change, il n'y a qu'un fichier à modifier.
 
 ## Étape 5 : tout construire
 
@@ -211,9 +217,6 @@ uv run dbt run
 ## Sortie attendue
 
 ```
-Using CPython 3.13.18 interpreter at: /usr/local/bin/python3
-Creating virtual environment at: /tmp/tuto-4gauxkcw/commandes-dbt/.venv
-Installed 5 packages in 3ms
  Succeeded model dev_fho_staging.stg_fournisseurs (view) [2 of 5 in 0.03s]
  Succeeded model dev_fho_staging.stg_commandes (view) [1 of 5 in 0.03s]
  Succeeded model dev_fho_marts.dim_fournisseurs (table) [3 of 5 in 0.02s]
@@ -238,16 +241,10 @@ Regardez l'ordre des lignes et les numéros entre crochets. Vous n'avez écrit n
 ## 💡 Voir la solution
 
 1. Dans les `ref()`. Chaque appel crée une flèche entre deux modèles, et dbt suit les flèches.
-2. On créerait une boucle : chaque modèle attendrait l'autre. Il n'existe plus d'ordre possible, et dbt refuse de démarrer :
+2. On créerait une boucle : `stg_commandes` attendrait `performance_fournisseurs`, qui attend `fct_commandes`, qui attend `stg_commandes`. Il n'existe plus d'ordre possible. Si vous essayez, dbt refuse de démarrer :
 
 ```
 [error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -> [model.commandes.stg_commandes] -> [model.commandes.performance_fournisseurs] -> [model.commandes.fct_commandes]
-[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.fct_commandes] depends on [model.commandes.stg_commandes]
-  --> models/marts/fct_commandes.sql:4:19
-[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.stg_commandes] depends on [model.commandes.performance_fournisseurs]
-  --> models/staging/stg_commandes.sql:9:4
-[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.performance_fournisseurs] depends on [model.commandes.fct_commandes]
-  --> models/marts/performance_fournisseurs.sql:4:19
 ```
 
 Ce graphe s'appelle le **DAG**, pour *directed acyclic graph* : un graphe orienté **sans boucle**.
