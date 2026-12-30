@@ -73,8 +73,11 @@ website:
         contents:
           - text: "uv pour les gouverner tous"
             href: 05-projet-reproductible/uv.qmd
-      - href: 06-dbt/index.qmd
-        text: "dbt"
+      - section: "dbt"
+        href: 06-dbt/index.qmd
+        contents:
+          - text: "Premier modèle"
+            href: 06-dbt/01-premier-modele.qmd
       - section: "Cloud"
         href: 07-Cloud/index.qmd
         contents:

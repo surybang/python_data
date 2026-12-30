@@ -1,0 +1,392 @@
+---
+title: "Premier modèle"
+format:
+  html: default
+  revealjs:
+    output-file: 01-premier-modele-slides.html
+    embed-resources: true
+    scrollable: true
+format-links:
+  - format: revealjs
+    text: "Voir les slides"
+    icon: file-slides
+---
+
+:::{.callout-tip}
+Ce chapitre se suit dans un **terminal**. Ouvrez un service VSCode sur SSP Cloud, puis un terminal (menu *Terminal* → *New Terminal*) 👇
+
+[![Open In SSP Cloud](https://img.shields.io/badge/SSPCloud-Lancer%20VSCode-blue?logo=visualstudiocode)](https://datalab.sspcloud.fr/launcher/ide/vscode-python?autoLaunch=true)
+:::
+
+Dans la page précédente, vous avez vu à quoi sert dbt. Vous allez maintenant créer un projet, de zéro. À la fin de ce chapitre, vous aurez une base de données, un premier modèle qui fonctionne, et vous saurez lire les messages d'erreur de dbt.
+
+Tapez les commandes vous-même plutôt que de les copier : c'est en faisant des fautes de frappe que l'on apprend à lire les erreurs.
+
+## Le fil rouge
+
+Vous travaillez au service achats d'une entreprise de logistique. Votre responsable pose une question simple :
+
+> **Quels fournisseurs livrent en retard ?**
+
+Vous disposez de deux fichiers. [`commandes.csv`](https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/commandes.csv) :
+
+```
+id_commande,id_fournisseur,date_commande,date_livraison,quantite
+1,F01,2026-09-01,2026-09-04,120
+2,F02,2026-09-02,2026-09-10,80
+3,F01,2026-09-05,2026-09-07,200
+4,F03,2026-09-06,2026-09-15,50
+5,F02,2026-09-08,2026-09-12,150
+```
+
+Et [`fournisseurs.csv`](https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/fournisseurs.csv) :
+
+```
+id_fournisseur,nom,delai_promis_jours
+F01,Acier SA,3
+F02,BoisPlus,5
+F03,Plastico,7
+```
+
+Cinq commandes, trois fournisseurs : assez peu pour vérifier chaque résultat à l'œil.
+
+## Étape 1 : préparer l'espace de travail
+
+Un projet dbt contient du SQL et du YAML, pas de code Python. Mais dbt s'installe comme un paquet Python, et toute l'équipe doit utiliser **la même version**. On crée donc l'espace de travail avec `uv` :
+
+```bash
+uv init --bare commandes-dbt
+cd commandes-dbt
+uv add dbt-oss duckdb
+uv run dbt --version
+```
+
+La dernière commande doit répondre `dbt-oss 2.` suivi du numéro de version.
+
+- `--bare` crée seulement `pyproject.toml`, sans fichier Python d'exemple ;
+- `duckdb` servira au script qui charge les données ;
+- `uv.lock` fige les versions exactes : on le versionne avec git.
+
+## Étape 2 : créer le projet dbt
+
+```bash
+uv run dbt init --project-name commandes --skip-profile-setup
+cd commandes
+```
+
+`--skip-profile-setup` évite un menu qui demande de choisir une base de données. DuckDB n'y figure pas, bien qu'il soit pris en charge : on écrira la connexion à la main.
+
+`dbt init` remplit le projet avec un exemple, *jaffle shop*. Pour partir d'une page blanche, supprimez dans l'explorateur de fichiers de VSCode :
+
+- le **contenu** de `models/`, `seeds/` et `macros/` ;
+- le fichier `packages.yml`.
+
+Il reste :
+
+```
+commandes-dbt/
+├── pyproject.toml          # les outils : dbt, duckdb
+├── uv.lock                 # leurs versions exactes
+└── commandes/              # le projet dbt
+    ├── dbt_project.yml     # la carte d'identité du projet
+    ├── models/
+    ├── seeds/
+    ├── macros/
+    ├── .gitignore
+    └── README.md
+```
+
+:::{.callout-warning}
+## Restez dans `commandes/`
+Toutes les commandes de ce chapitre se lancent désormais depuis `commandes/`, là où se trouve `dbt_project.yml`. Un cran au-dessus, dbt répond `The current dir is not a dbt project dir`.
+:::
+
+## Étape 3 : configurer le projet
+
+Remplacez le contenu de `dbt_project.yml` par :
+
+```yaml
+# dbt_project.yml
+name: commandes
+version: "1.0.0"
+profile: commandes
+```
+
+Créez ensuite `profiles.yml`, juste à côté. Il dit à dbt **où** se connecter. Avec DuckDB, la base est un simple fichier :
+
+```yaml
+# profiles.yml
+commandes:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: commandes.duckdb
+      schema: dev
+```
+
+La ligne `profile: commandes` du premier fichier désigne le bloc `commandes:` du second. `schema: dev` indique où dbt rangera ce qu'il construit.
+
+Vérifiez la connexion :
+
+```bash
+uv run dbt debug
+```
+
+```
+  Debugged All checks passed!
+```
+
+Ajoutez enfin une ligne `*.duckdb` au fichier `.gitignore`. La base se reconstruit à tout moment, elle n'a rien à faire dans git.
+
+:::{.callout-warning}
+## Jamais de mot de passe dans `profiles.yml`
+Avec DuckDB, il n'y a pas d'identifiant, on peut donc garder ce fichier dans le projet. Avec une base protégée, on le range dans `~/.dbt/`, en dehors du projet, ou on lit le mot de passe dans une variable d'environnement : `{{ env_var('DB_PASSWORD') }}`.
+:::
+
+## Étape 4 : charger les données brutes
+
+dbt est le **T** de l'ELT : il ne charge rien. C'est un petit script Python qui s'en occupe. Créez-le dans `commandes/` :
+
+```python
+# charger_donnees.py
+import duckdb
+
+URL = "https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt"
+
+connexion = duckdb.connect("commandes.duckdb")
+connexion.execute("CREATE SCHEMA IF NOT EXISTS raw")
+
+for table in ["commandes", "fournisseurs"]:
+    connexion.execute(f"""
+        CREATE OR REPLACE TABLE raw.{table} AS
+        SELECT * FROM read_csv('{URL}/{table}.csv', all_varchar = true)
+    """)
+    print(f"raw.{table} chargée")
+
+connexion.close()
+```
+
+```bash
+uv run python charger_donnees.py
+```
+
+```
+raw.commandes chargée
+raw.fournisseurs chargée
+```
+
+`all_varchar = true` charge toutes les colonnes comme du **texte**, sans rien interpréter. C'est une pratique courante pour les données brutes : si une date est mal écrite, le chargement ne plante pas, et on traite le problème plus tard, dans dbt.
+
+:::{.callout-note}
+## Une f-string dans du SQL ?
+Dans la page sur les bases de données, nous avons vu qu'il ne faut **jamais** construire une requête avec une f-string. La règle vise les valeurs qui viennent de l'**extérieur** (un utilisateur, un formulaire). Ici, l'adresse et les noms de tables sont écrits dans notre propre code.
+:::
+
+## Étape 5 : déclarer les sources
+
+dbt ne devine pas que ces tables existent. Créez le dossier `models/staging/`, puis ce fichier :
+
+```yaml
+# models/staging/_sources.yml
+sources:
+  - name: raw            # le schéma où le script a chargé les tables
+    tables:
+      - name: commandes
+      - name: fournisseurs
+```
+
+Avant d'écrire un modèle, on **regarde** les données. `dbt show --inline` lance une requête sans rien créer dans la base :
+
+```bash
+uv run dbt show --inline "select * from {{ source('raw', 'commandes') }}"
+```
+
+```
+┌─────────────┬────────────────┬───────────────┬────────────────┬──────────┐
+│ id_commande ┆ id_fournisseur ┆ date_commande ┆ date_livraison ┆ quantite │
+╞═════════════╪════════════════╪═══════════════╪════════════════╪══════════╡
+│ 1           ┆ F01            ┆ 2026-09-01    ┆ 2026-09-04     ┆ 120      │
+│ 2           ┆ F02            ┆ 2026-09-02    ┆ 2026-09-10     ┆ 80       │
+│ 3           ┆ F01            ┆ 2026-09-05    ┆ 2026-09-07     ┆ 200      │
+│ 4           ┆ F03            ┆ 2026-09-06    ┆ 2026-09-15     ┆ 50       │
+│ 5           ┆ F02            ┆ 2026-09-08    ┆ 2026-09-12     ┆ 150      │
+└─────────────┴────────────────┴───────────────┴────────────────┴──────────┘
+```
+
+### 🧠 À vous de réfléchir
+
+Tout semble correct. On demande maintenant la plus grande quantité commandée :
+
+```bash
+uv run dbt show --inline "select max(quantite) as plus_grande_quantite from {{ source('raw', 'commandes') }}"
+```
+
+Quel résultat attendez-vous, en regardant le tableau ? Lancez la commande et expliquez ce que vous obtenez.
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+```
+┌──────────────────────┐
+│ plus_grande_quantite │
+╞══════════════════════╡
+│ 80                   │
+└──────────────────────┘
+```
+
+On attendait 200. Mais `quantite` est du **texte** : la base compare les valeurs comme des mots dans un dictionnaire, caractère par caractère. `"80"` commence par un 8, `"200"` par un 2, donc `"80"` est « plus grand ».
+
+Il n'y a eu aucune erreur, et le résultat semblait plausible. C'est pour cela que la première couche, le **staging**, donne à chaque colonne son vrai type.
+:::
+
+## Étape 6 : écrire le premier modèle
+
+```sql
+-- models/staging/stg_commandes.sql
+select
+    cast(id_commande as integer) as id_commande,
+    id_fournisseur,
+    cast(date_commande as date) as date_commande,
+    cast(date_livraison as date) as date_livraison,
+    cast(quantite as integer) as quantite
+from {{ source('raw', 'commandes') }}
+```
+
+```bash
+uv run dbt run
+```
+
+```
+ Succeeded model dev.stg_commandes (view) [1 of 1 in 0.01s]
+
+==================== Execution Summary =====================
+Finished 'run' successfully for target 'dev' [304ms]
+Processed: 1 model
+Summary: 1 total | 1 success
+```
+
+dbt a créé une **vue** nommée `stg_commandes` dans le schéma `dev`. On repose la question, cette fois au modèle. Pour l'appeler, on utilise `ref()` et non plus `source()` :
+
+```bash
+uv run dbt show --inline "select max(quantite) as plus_grande_quantite from {{ ref('stg_commandes') }}"
+```
+
+```
+┌──────────────────────┐
+│ plus_grande_quantite │
+╞══════════════════════╡
+│ 200                  │
+└──────────────────────┘
+```
+
+### Ce que dbt envoie à la base
+
+Ouvrez `target/compiled/commandes/models/staging/stg_commandes.sql`. C'est votre fichier, avec une seule différence, la dernière ligne :
+
+```sql
+from "commandes"."raw"."commandes"
+```
+
+`{{ source(...) }}` a été remplacé par le nom complet de la table. Quand une requête vous surprend, ouvrez ce fichier : c'est du SQL ordinaire, que l'on peut copier et lancer à la main.
+
+## Étape 7 : provoquer des erreurs
+
+Autant apprendre à reconnaître les messages d'erreur sur des fautes que vous avez commises exprès. Après chaque essai, corrigez le fichier avant de passer au suivant.
+
+**Un nom de source faux.** Dans `stg_commandes.sql`, écrivez `'commande'` au lieu de `'commandes'`, puis lancez `uv run dbt run` :
+
+```
+[error] [DependencyNotFound (dbt1048)]: Source 'raw.commande' not found in project. Searched for 'commandes.raw.commande, raw.commande'
+  --> models/staging/stg_commandes.sql:8:6
+```
+
+**Un fichier YAML mal indenté.** Dans `_sources.yml`, retirez deux espaces devant `tables:` :
+
+```
+[error] [SerializationError (dbt1013)]: YAML error: did not find expected '-' indicator at line 4 column 3, while parsing a block collection at line 3 column 3
+  --> models/staging/_sources.yml:4:3
+[error] [DependencyNotFound (dbt1048)]: Source 'raw.commandes' not found in project. Searched for 'commandes.raw.commandes, raw.commandes'
+  --> models/staging/stg_commandes.sql:8:6
+```
+
+Deux erreurs pour une seule faute : la seconde est une conséquence de la première. Lisez toujours la **première** erreur d'abord. Et retenez qu'en YAML, l'indentation compte, comme en Python.
+
+**Un nom de colonne faux.** Dans `stg_commandes.sql`, écrivez `qantite` à l'intérieur du `cast` :
+
+```
+[error] [DbDriverFailed (dbt1308)]: Database Error in model stg_commandes (target/run/commandes/models/staging/stg_commandes.sql)
+  Binder Error: Referenced column "qantite" not found in FROM clause!
+  Candidate bindings: "quantite", "date_commande", "date_livraison"
+
+  LINE 11:     cast(qantite as integer) as quantite
+                    ^^^^^^^
+  (in run/commandes/models/staging/stg_commandes.sql)
+```
+
+### 🧠 À vous de réfléchir
+
+La dernière erreur est une `Database Error`, pas les autres. Pourquoi dbt a-t-il pu trouver les premières tout seul, sans interroger la base ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+dbt lit tout le projet avant de lancer quoi que ce soit. Il connaît donc les fichiers YAML et les sources déclarées : il peut refuser immédiatement un fichier mal indenté ou une source inconnue.
+
+En revanche, il ne sait pas quelles colonnes contient `raw.commandes`. Il envoie la requête, et c'est **DuckDB** qui répond qu'il ne connaît pas `qantite`, en proposant des noms proches.
+
+Le réflexe à garder : une `Database Error` se cherche dans le SQL, les autres erreurs dans la structure du projet.
+:::
+
+## Étape 8 : à vous de jouer
+
+Écrivez `models/staging/stg_fournisseurs.sql`, sans regarder la solution. Le modèle doit :
+
+1. lire la table brute `fournisseurs` ;
+2. renommer `nom` en `nom_fournisseur`, plus clair quand on joindra les tables ;
+3. donner son vrai type à `delai_promis_jours`.
+
+Lancez-le seul avec `uv run dbt run -s stg_fournisseurs`, puis affichez-le avec `uv run dbt show -s stg_fournisseurs`.
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+```sql
+-- models/staging/stg_fournisseurs.sql
+select
+    id_fournisseur,
+    nom as nom_fournisseur,
+    cast(delai_promis_jours as integer) as delai_promis_jours
+from {{ source('raw', 'fournisseurs') }}
+```
+
+```
+┌────────────────┬─────────────────┬────────────────────┐
+│ id_fournisseur ┆ nom_fournisseur ┆ delai_promis_jours │
+╞════════════════╪═════════════════╪════════════════════╡
+│ F01            ┆ Acier SA        ┆ 3                  │
+│ F02            ┆ BoisPlus        ┆ 5                  │
+│ F03            ┆ Plastico        ┆ 7                  │
+└────────────────┴─────────────────┴────────────────────┘
+```
+:::
+
+Gardez ce projet : le chapitre suivant repart de là pour répondre à votre responsable.
+
+:::{.callout-warning}
+## Si vous êtes bloqué
+- **`Could not set lock on file`** : un autre programme garde la base ouverte, souvent un notebook ou une extension de VSCode. DuckDB n'accepte qu'un programme en écriture à la fois.
+- **`Failed to load duckdb driver`** : dbt n'a pas pu télécharger son pilote. Vérifiez la connexion internet.
+- **`The current dir is not a dbt project dir`** : vous n'êtes pas dans `commandes/`.
+:::
+
+:::{.callout-important}
+## À retenir
+- `uv` fige la version de dbt, `dbt init` crée le projet.
+- `dbt_project.yml` décrit le projet, `profiles.yml` la connexion.
+- On charge les données brutes sans les modifier, puis on les déclare comme **sources**.
+- `dbt debug` teste la connexion, `dbt run` construit, `dbt show` affiche.
+- Le staging donne à chaque colonne un nom clair et son **vrai type** : un nombre stocké en texte donne des résultats faux, sans erreur.
+- Le SQL réellement exécuté se trouve dans `target/compiled/`.
+- Une `Database Error` vient de la base ; les autres erreurs viennent de la structure du projet.
+:::
