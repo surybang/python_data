@@ -76,14 +76,14 @@ mkdir -p scripts commandes/models/staging
 cd commandes
 ```
 
-À la fin du chapitre, vous aurez :
+À la fin du chapitre, vous aurez cette structure :
 
 ```
 commandes-dbt/
 ├── pyproject.toml          # les outils : dbt, duckdb
 ├── uv.lock                 # leurs versions exactes
 ├── scripts/
-│   └── load_data.py  # charge les données brutes
+│   └── load_data.py        # charge les données brutes
 └── commandes/              # le projet dbt
     ├── dbt_project.yml     # la carte d'identité du projet
     ├── profiles.yml        # la connexion à la base
@@ -138,10 +138,14 @@ Vérifiez la connexion :
 ```bash
 uv run dbt debug
 ```
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
 
 ```
   Debugged All checks passed!
 ```
+
+:::
 
 Créez enfin un fichier `.gitignore`. Tout ce qu'il liste se reconstruit à la demande et n'a rien à faire dans git :
 
@@ -179,7 +183,7 @@ for table in ["commandes", "fournisseurs"]:
         CREATE OR REPLACE TABLE raw.{table} AS
         SELECT * FROM read_csv('{URL}/{table}.csv', all_varchar = true)
     """)
-    print(f"raw.{table} chargée")
+    print(f"Table raw.{table} chargée")
 
 connexion.close()
 ```
@@ -189,13 +193,17 @@ connexion.close()
 Depuis `commandes/`, on remonte d'un cran avec `..` :
 
 ```bash
-uv run python ../scripts/charger_donnees.py
+uv run python ../scripts/load_data.py
 ```
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
 
 ```
-raw.commandes chargée
-raw.fournisseurs chargée
+Table raw.commandes chargée
+Table raw.fournisseurs chargée
 ```
+
+:::
 
 `all_varchar = true` charge toutes les colonnes comme du **texte**, sans rien interpréter. C'est une pratique courante pour les données brutes : si une date est mal écrite, le chargement ne plante pas, et on traite le problème plus tard, dans dbt.
 
@@ -278,21 +286,26 @@ from {{ source('raw', 'commandes') }}
 uv run dbt run
 ```
 
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
 ```
- Succeeded model dev_fabienhos.stg_commandes (view) [1 of 1 in 0.01s]
+ Succeeded model dev_fho.stg_commandes (view) [1 of 1 in 0.01s]
 
 ==================== Execution Summary =====================
 Finished 'run' successfully for target 'dev' [304ms]
 Processed: 1 model
 Summary: 1 total | 1 success
 ```
+:::
 
-dbt a créé une **vue** nommée `stg_commandes` dans votre schéma (ici, `dev_fabienhos`). On repose la question, cette fois au modèle. Pour l'appeler, on utilise `ref()` et non plus `source()` :
+dbt a créé une **vue** nommée `stg_commandes` dans votre schéma (ici, `dev_fho`). On repose la question, cette fois au modèle. Pour l'appeler, on utilise `ref()` et non plus `source()` :
 
 ```bash
 uv run dbt show --inline "select max(quantite) as plus_grande_quantite from {{ ref('stg_commandes') }}"
 ```
-
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
 ```
 ┌──────────────────────┐
 │ plus_grande_quantite │
@@ -300,6 +313,7 @@ uv run dbt show --inline "select max(quantite) as plus_grande_quantite from {{ r
 │ 200                  │
 └──────────────────────┘
 ```
+:::
 
 ### Ce que dbt envoie à la base
 
@@ -392,12 +406,12 @@ from {{ source('raw', 'fournisseurs') }}
 ```
 :::
 
-Gardez ce projet : le chapitre suivant repart de là pour répondre à votre responsable.
+Maintenant que les fondations sont posées, on va essayer de répondre à notre responsable dans le prochain chapitre.
 
 :::{.callout-warning}
 ## Si vous êtes bloqué
 - **`Could not set lock on file`** : un autre programme garde la base ouverte, souvent un notebook ou une extension de VSCode. DuckDB n'accepte qu'un programme en écriture à la fois.
-- **`Failed to load duckdb driver`** : dbt n'a pas pu télécharger son pilote. Vérifiez la connexion internet.
+- **`Failed to load duckdb driver`** : dbt n'a pas pu télécharger son pilote.
 - **`The current dir is not a dbt project dir`** : vous n'êtes pas dans `commandes/`.
 :::
 
