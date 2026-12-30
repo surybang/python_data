@@ -29,25 +29,25 @@ Par le passé, vous avez écrit des requêtes SQL pour filtrer, joindre et agré
 
 Concrètement, vous écrivez des fichiers `.sql` qui contiennent chacun **une** requête `SELECT`. dbt se charge du reste :
 
-- il transforme chaque requête en table ou en vue dans la base ;
-- il comprend dans quel **ordre** lancer les requêtes, grâce aux dépendances entre elles ;
-- il **teste** les données (pas de doublons, pas de valeurs manquantes…) ;
+- il transforme chaque requête en table ou en vue dans la base
+- il comprend dans quel **ordre** lancer les requêtes, grâce aux dépendances entre elles
+- il **teste** les données (pas de doublons, pas de valeurs manquantes…)
 - il génère une **documentation** du projet, avec le schéma des dépendances.
 
 :::{.callout-note}
 ## dbt ne fait pas les calculs lui-même
-dbt n'est pas une base de données. Il **compile** vos fichiers en SQL, puis il envoie ce SQL à la base (DuckDB, PostgreSQL, BigQuery, Snowflake…), qui fait tout le travail. Les données ne transitent jamais par dbt : elles restent dans la base.
+dbt n'est pas une base de données. Il **compile** vos fichiers en SQL, puis il envoie ce SQL à la base (DuckDB, PostgreSQL, BigQuery, Snowflake…), qui fait tout le travail.
 :::
 
 ## Un outil de transformation pour l'ELT
 
-Pour qu'une donnée arrive dans un tableau de bord, il faut trois étapes :
+Avant qu'une donnée soit utilisable, que ce soit dans un tableau de bord, pour entraîner un modèle de machine learning ou pour alimenter une application, il faut trois étapes :
 
 | Étape | En anglais | Exemple |
 |---|---|---|
 | **Extraire** | *Extract* | Interroger une API, lire l'export d'un logiciel |
 | **Charger** | *Load* | Écrire ces données brutes dans la base |
-| **Transformer** | *Transform* | Nettoyer, joindre, agréger pour répondre à une question métier |
+| **Transformer** | *Transform* | Nettoyer, joindre, agréger pour obtenir des tables prêtes à l'emploi |
 
 Il existe deux façons d'organiser ces étapes :
 
@@ -96,6 +96,91 @@ dbt applique aux données les bonnes pratiques des développeurs :
 
 Ce métier, à mi-chemin entre l'analyste et le développeur, a même reçu un nom : l'**analytics engineering**.
 
+## Le plus difficile, ce n'est pas dbt
+
+Il n'y a rien de compliqué dans dbt. Si vous savez écrire un `SELECT`, vous connaissez déjà l'essentiel : le reste tient en deux fonctions, `source()` et `ref()`, quelques fichiers YAML et une dizaine de commandes. En quelques heures de pratique, vous serez à l'aise.
+
+Ce qui demande de l'expérience, c'est la **modélisation** : décider quelles tables créer, ce que représente une ligne de chacune, et comment elles se relient. dbt construit ce que vous lui demandez, dans le bon ordre. Il ne vous dira pas que la table existe déjà sous un autre nom, ni que deux équipes calculent le même indicateur de deux façons.
+
+### 🧠 À vous de réfléchir
+
+Dans une entreprise, deux équipes ont besoin de la liste des **fournisseurs actifs**. Chacune écrit son modèle, sans savoir que l'autre existe :
+
+```sql
+-- models/marts/achats_fournisseurs_actifs.sql
+select distinct id_fournisseur
+from {{ ref('stg_commandes') }}
+where date_commande >= current_date - interval 12 month
+```
+
+```sql
+-- models/marts/compta_fournisseurs_actifs.sql
+select distinct id_fournisseur
+from {{ ref('stg_factures') }}
+where statut = 'A PAYER'
+```
+
+Les deux modèles fonctionnent et tous leurs tests passent. Que se passe-t-il le jour où la direction demande : « combien avons-nous de fournisseurs actifs ? » Et comment l'éviter ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+La direction reçoit deux chiffres différents, et chacun est juste selon sa propre définition. On passe la réunion à chercher « l'erreur » dans le SQL, alors qu'il n'y en a pas : c'est la définition qui n'a jamais été partagée.
+
+Pour l'éviter :
+
+- une table `dim_fournisseurs` partagée, avec **une ligne par fournisseur**, actif ou non
+- des colonnes aux noms précis, par exemple `a_commande_12_mois` et `a_facture_a_payer`, plutôt qu'un « actif » ambigu
+- si un métier a besoin de sa propre liste, un mart dédié **construit à partir de** `dim_fournisseurs`, avec le métier dans son nom : `compta_fournisseurs_actifs`
+- une description pour chaque définition, et une personne chargée de trancher. (le fameux **Data Owner** 👀)
+
+Avoir un mart par métier n'est donc pas une erreur. Le problème vient de deux définitions différentes qui portent le même nom, sans que personne ne le sache.
+:::
+
+### Garder une vue d'ensemble
+
+Avant de créer un modèle, posez-vous trois questions :
+
+1. **Que représente une ligne ?** Une commande, un fournisseur, un fournisseur par mois ? C'est le **grain** de la table.
+2. **Est-ce que cela existe déjà ?** Cherchez dans la documentation du projet avant d'ouvrir un nouveau fichier.
+3. **Qui d'autre en aura besoin ?** Si la réponse est « une autre équipe », le nom et la définition se décident à plusieurs.
+
+Un simple tableau aide beaucoup. En lignes, ce qui se passe dans l'entreprise. En colonnes, ce qui le décrit :
+
+| | Fournisseur | Produit | Date | Entrepôt |
+|---|:---:|:---:|:---:|:---:|
+| **Commandes** | ✅ | ✅ | ✅ | |
+| **Livraisons** | ✅ | ✅ | ✅ | ✅ |
+| **Factures** | ✅ | | ✅ | |
+
+La colonne « Fournisseur » est cochée trois fois : il faut donc **une** table des fournisseurs, partagée par les trois sujets. Ce tableau s'appelle une **matrice en bus** (*bus matrix*). Il vient de [Ralph Kimball](https://fr.wikipedia.org/wiki/Ralph_Kimball), une référence de la modélisation d'entrepôts de données, et il se remplit sur une feuille, avant la première ligne de SQL.
+
+:::{.callout-note}
+## Le graphe de dbt ne suffit pas
+dbt dessine le graphe des dépendances entre vos modèles. Il montre **qui dépend de qui**, pas que deux modèles éloignés décrivent la même chose. La vue d'ensemble reste un travail d'équipe.
+:::
+
+## Un choix d'entreprise, pas un outil d'un jour
+
+On peut utiliser dbt seul, sur un petit projet, et c'est ainsi que vous allez l'apprendre. Dans une entreprise, l'adopter est une décision de long terme : on s'en sert pour construire le **socle de données**, c'est-à-dire les tables de référence (fournisseurs, produits, commandes...) sur lesquelles tout le monde s'appuie. D'autres projets viennent ensuite s'y brancher, comme des **satellites** :
+
+```{mermaid}
+flowchart LR
+  S[(Données brutes)] --> C["Socle commun<br>fournisseurs, produits, commandes"]
+  C --> A["Projet Achats"]
+  C --> L["Projet Logistique"]
+  C --> F["Projet Finance"]
+```
+
+Le socle définit une fois ce qui est commun. Chaque satellite y ajoute ce qui lui est propre, sans redéfinir ce qu'est un fournisseur.
+
+:::{.callout-warning}
+## Ne commencez pas par les satellites
+Découper trop tôt produit exactement ce qu'on voulait éviter : chaque projet recrée sa table des fournisseurs. Commencez par **un seul projet**, avec un dossier par domaine. On en sort un satellite quand une équipe a son propre rythme, ses propres droits d'accès et quelqu'un pour le maintenir.
+:::
+
+C'est aussi pour cela que la modélisation compte autant. Une requête maladroite se corrige en une heure. Une table du socle mal pensée, utilisée par vingt *data-products* prendra beaucoup plus de temps.
+
 ## Quel dbt ?
 
 « dbt » désigne à la fois un outil et une entreprise, **dbt Labs**, qui le développe. Elle en propose plusieurs versions :
@@ -123,46 +208,65 @@ Une licence libre protège le code déjà publié, pas l'avenir du projet. En 20
 
 ## Installation
 
+Un projet dbt contient du SQL et du YAML, pas de code Python : on ne fait jamais `import dbt`. Mais dbt s'installe comme un paquet Python, et toute l'équipe doit utiliser **la même version**. On crée donc l'espace de travail avec `uv` :
+
 ```bash
-uv tool install dbt-oss  # installe la commande dbt, en open source
-dbt --version            # doit commencer par 2.
+uv init --bare commandes-dbt
+cd commandes-dbt
+uv add dbt-oss duckdb
+uv run dbt --version  # doit commencer par dbt-oss 2.
 ```
 
-`uv tool install` installe dbt comme un **outil** : la commande `dbt` est disponible partout dans le terminal, sans être ajoutée aux dépendances d'un projet Python. C'est logique, car on ne fait jamais `import dbt` : on le lance dans un terminal, et un projet dbt contient des fichiers `.sql` et `.yml`, pas du code Python.
-
-:::{.callout-warning}
-## Une seule version de dbt à la fois
-`dbt-oss`, `dbt` et `dbt-core` fournissent tous la même commande `dbt` : ne les installez pas dans le même environnement, ils se gêneraient mutuellement. Si vous rejoignez une équipe en dbt Core (v1), installez sa version avec son adaptateur : `uv add dbt-core dbt-duckdb`.
-:::
+- `--bare` crée seulement `pyproject.toml`, sans fichier Python d'exemple ;
+- `duckdb` servira au script qui charge les données brutes ;
+- `uv.lock` fige les versions exactes : on le versionne avec git.
 
 ## La structure d'un projet
 
-La commande `dbt init` crée un nouveau projet :
+Dans cet espace de travail, on crée le projet dbt :
 
 ```bash
-uv run dbt init commandes
+uv run dbt init --project-name commandes --skip-profile-setup
+cd commandes
 ```
 
+`--skip-profile-setup` évite le menu de choix de la base : DuckDB n'y figure pas, bien qu'il soit pris en charge. La connexion s'écrit à la main dans `profiles.yml`.
+
 ```
-commandes/
-├── dbt_project.yml     # la carte d'identité du projet
-├── models/             # vos transformations (.sql) et leur description (.yml)
-├── seeds/              # de petits référentiels CSV (pas vos données !)
-├── tests/              # vos tests personnalisés (.sql)
-├── macros/             # des fonctions réutilisables
-├── snapshots/          # l'historisation de tables qui changent
-├── analyses/           # des requêtes d'analyse
-└── README.md
+commandes-dbt/
+├── pyproject.toml          # les outils : dbt, duckdb
+├── uv.lock                 # leurs versions exactes
+└── commandes/              # le projet dbt
+    ├── dbt_project.yml     # la carte d'identité du projet
+    ├── packages.yml        # les paquets dbt externes
+    ├── models/             # vos transformations (.sql) et leur description (.yml)
+    ├── seeds/              # de petits référentiels CSV (pas vos données !)
+    ├── macros/             # des fonctions réutilisables
+    └── README.md
 ```
 
-Deux dossiers apparaîtront au premier lancement, à ne jamais versionner (ajoutez-les au `.gitignore`) :
+`dbt init` remplit ces dossiers avec un projet d'exemple, *jaffle shop*. Pour suivre cette page, supprimez dans l'explorateur de VSCode le contenu de `models/`, `seeds/` et `macros/`, ainsi que `packages.yml`.
+
+Trois dossiers s'ajoutent à la main quand on en a besoin : `tests/` (vos tests personnalisés), `snapshots/` (l'historisation de tables qui changent) et `analyses/` (des requêtes d'analyse).
+
+:::{.callout-warning}
+## Placez-vous dans le bon dossier
+Les commandes dbt se lancent depuis `commandes/`, là où se trouve `dbt_project.yml`. Un cran au-dessus, dbt répond `The current dir is not a dbt project dir`. `uv run`, lui, retrouve tout seul le `pyproject.toml` du dossier parent.
+:::
+
+D'autres dossiers apparaissent quand on lance dbt. Ils ne se versionnent pas, et `dbt init` les a déjà inscrits dans le `.gitignore` :
 
 - `target/` : le SQL compilé par dbt et les résultats d'exécution ;
+- `logs/` : les journaux d'exécution ;
 - `dbt_packages/` : les paquets externes installés avec `dbt deps`.
+
+Ajoutez-y une ligne `*.duckdb` : la base se reconstruit, elle n'a rien à faire dans git.
 
 Au début, vous n'utiliserez que `models/` et `tests/`.
 
 ### `dbt_project.yml` : la configuration du projet
+
+Remplacez le contenu créé par `dbt init` par celui-ci :
 
 ```yaml
 name: 'commandes'
@@ -179,7 +283,7 @@ models:
 
 ### `profiles.yml` : la connexion à la base
 
-Ce fichier dit à dbt **où** se connecter. Avec DuckDB, la base est un simple fichier :
+Ce fichier dit à dbt **où** se connecter. Avec DuckDB, la base est un simple fichier. Créez `profiles.yml` à côté de `dbt_project.yml` :
 
 ```yaml
 commandes:
@@ -194,8 +298,16 @@ Pour BigQuery ou PostgreSQL, on y trouverait un projet, un serveur, un identifia
 
 :::{.callout-warning}
 ## Où ranger `profiles.yml` ?
-Par défaut, dbt cherche ce fichier dans `~/.dbt/`, **en dehors** du projet, justement pour qu'il ne finisse pas sur GitHub avec des identifiants. Pour un projet DuckDB local sans secret, on peut le laisser dans le projet et lancer les commandes avec `--profiles-dir .`.
+dbt lit d'abord le `profiles.yml` du dossier où vous lancez la commande, puis celui de `~/.dbt/`. Pour un projet DuckDB local sans secret, on le garde dans le projet. Dès qu'il contient des identifiants, on le range dans `~/.dbt/`, **en dehors** du projet, pour qu'il ne finisse pas sur GitHub.
 :::
+
+Vérifiez que dbt arrive à se connecter :
+
+```bash
+uv run dbt debug
+```
+
+La réponse doit se terminer par `All checks passed!`.
 
 ## Avant dbt : charger les données brutes
 
@@ -223,7 +335,7 @@ F02,BoisPlus,5
 F03,Plastico,7
 ```
 
-Ici, notre outil d'EL est un petit script Python qui utilise DuckDB (`uv add duckdb`). DuckDB sait lire un fichier directement depuis son adresse web, sans qu'on ait à le télécharger :
+Ici, notre outil d'EL est un petit script Python qui utilise DuckDB, rangé dans `commandes/`. DuckDB sait lire un fichier directement depuis son adresse web, sans qu'on ait à le télécharger :
 
 ```python
 # charger_donnees.py
@@ -239,6 +351,10 @@ connexion.sql(f"CREATE OR REPLACE TABLE raw.fournisseurs AS SELECT * FROM read_c
 
 print(connexion.sql("SELECT count(*) AS nb_commandes FROM raw.commandes"))
 connexion.close()
+```
+
+```bash
+uv run python charger_donnees.py
 ```
 
 ```
@@ -290,6 +406,17 @@ select
     cast(date_livraison as date) as date_livraison,
     quantite
 from {{ source('raw', 'commandes') }}
+```
+
+On fait de même pour les fournisseurs. `nom` devient `nom_fournisseur`, plus clair une fois les tables jointes :
+
+```sql
+-- models/staging/stg_fournisseurs.sql
+select
+    id_fournisseur,
+    nom as nom_fournisseur,
+    delai_promis_jours
+from {{ source('raw', 'fournisseurs') }}
 ```
 
 ### `source()` et `ref()` : le cœur de dbt
@@ -432,7 +559,7 @@ Imaginez que le fichier des commandes contienne une ligne de plus :
 6,F09,2026-09-09,2026-09-08,10
 ```
 
-Le fournisseur `F09` n'existe pas dans `data/fournisseurs.csv`. Quels tests vont échouer ? Et que va-t-il arriver au modèle `performance_fournisseurs` ?
+Le fournisseur `F09` n'existe pas dans `fournisseurs.csv`. Quels tests vont échouer ? Et que va-t-il arriver au modèle `performance_fournisseurs` ?
 
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
@@ -443,21 +570,27 @@ Deux tests échouent :
 - `assert_livraison_apres_commande` : la livraison (le 8) précède la commande (le 9).
 
 ```
-3 of 7 FAIL 1 assert_livraison_apres_commande .................................. [FAIL 1 in 0.03s]
-6 of 7 FAIL 1 relationships_stg_commandes_id_fournisseur__id_fournisseur__ref_stg_fournisseurs_  [FAIL 1 in 0.03s]
-7 of 7 SKIP relation main.performance_fournisseurs ............................. [SKIP]
+ Succeeded model main.stg_fournisseurs (view) [1 of 7 in 0.02s]
+ Succeeded model main.stg_commandes (view) [2 of 7 in 0.02s]
+    Failed test  assert_livraison_apres_commande [3 of 7 in 0.01s]
+    Passed test  unique_stg_commandes_id_commande [4 of 7 in 0.01s]
+    Passed test  not_null_stg_commandes_id_commande [6 of 7 in 0.01s]
+    Failed test  relationships_stg_commandes_id_fournisseur__id_fournisseur__ref_stg_fournisseurs_ [5 of 7 in 0.01s]
+   Skipped model main.performance_fournisseurs (table) [7 of 7]
 ...
-Done. PASS=4 WARN=0 ERROR=2 SKIP=1 NO-OP=0 REUSED=0 TOTAL=7
+Summary: 7 total | 4 success | 2 error | 1 skipped
 ```
 
-Et `performance_fournisseurs` n'est **pas construit** (`SKIP`) : avec `dbt build`, un modèle n'est pas lancé si les tests des modèles dont il dépend échouent. Le tableau de bord garde la dernière version correcte au lieu d'afficher des chiffres faux. C'est exactement le but.
+Et `performance_fournisseurs` n'est **pas construit** (`Skipped`) : avec `dbt build`, un modèle n'est pas lancé si les tests des modèles dont il dépend échouent. Le tableau de bord garde la dernière version correcte au lieu d'afficher des chiffres faux. C'est exactement le but.
 :::
 
 ## Les commandes de base
 
+Chaque commande se lance avec `uv run` devant, par exemple `uv run dbt build`. Vous pouvez aussi activer l'environnement une fois par terminal (`source ../.venv/bin/activate` depuis `commandes/`), puis taper `dbt build` directement.
+
 | Commande | Ce qu'elle fait |
 |---|---|
-| `dbt init <nom>` | Crée un nouveau projet |
+| `dbt init --project-name <nom> --skip-profile-setup` | Crée un nouveau projet |
 | `dbt debug` | Vérifie l'installation et la connexion à la base |
 | `dbt seed` | Charge les CSV de `seeds/` dans la base |
 | `dbt run` | Construit les modèles (tables et vues) |
@@ -519,4 +652,6 @@ Une fois les bases acquises, voici ce que vous croiserez rapidement :
 - Les **tests** (`unique`, `not_null`, `relationships`, `accepted_values` ou personnalisés) bloquent les données fausses avant qu'elles n'atteignent les tableaux de bord.
 - `dbt_project.yml` configure le projet, `profiles.yml` la connexion, qui ne contient jamais de mot de passe en clair.
 - `dbt build` lance tout dans l'ordre : seeds, modèles et tests.
+- dbt s'apprend vite. Le plus difficile est la **modélisation** : savoir ce que représente une ligne et ne pas modéliser deux fois la même chose.
+- En entreprise, dbt sert à construire un **socle commun**, sur lequel d'autres projets viennent se brancher.
 :::
