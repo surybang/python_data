@@ -79,6 +79,21 @@ models:
 :::{.callout-note}
 ## Vue ou table ?
 La documentation de dbt conseille une progression simple : commencer par une vue ; si elle devient lente à lire, passer en table ; si la table devient longue à construire, passer en incrémental. On ne saute pas les étapes « au cas où ».
+
+Source : [Best practices for materializations](https://docs.getdbt.com/best-practices/materializations/5-best-practices), documentation dbt.
+:::
+
+:::{.callout-note}
+## Et bronze, silver, gold ?
+En entreprise, vous entendrez souvent parler d'architecture **médaillon**. C'est la même idée, avec d'autres noms :
+
+| Médaillon | Dans notre projet | Contenu |
+|---|---|---|
+| **Bronze** | Le schéma `raw`, rempli par le script Python | Les données telles qu'elles sont arrivées |
+| **Silver** | `staging`, puis `intermediate` quand il existe | Les données nettoyées et préparées |
+| **Gold** | `marts` | Les tables prêtes à répondre aux questions |
+
+dbt lit le bronze et construit le silver et le gold. Le découpage exact varie d'une équipe à l'autre : demandez toujours ce que chacun met derrière ces mots.
 :::
 
 ## Étape 3 : la dimension et les faits
