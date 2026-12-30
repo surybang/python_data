@@ -1289,12 +1289,12 @@ F03,Plastico,7</code></pre>
 <p>Un projet dbt, c’est un dossier avec deux fichiers de configuration et un dossier <code>models/</code>. On le crée à la main, avec à côté un dossier <code>scripts/</code> pour le code Python :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a aria-label="1"></a><span class="fu">mkdir</span> <span class="at">-p</span> scripts commandes/models/staging</span>
 <span id="cb4-2"><a aria-label="2"></a><span class="bu">cd</span> commandes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>À la fin du chapitre, vous aurez :</p>
+<p>À la fin du chapitre, vous aurez cette structure :</p>
 <pre><code>commandes-dbt/
 ├── pyproject.toml          # les outils : dbt, duckdb
 ├── uv.lock                 # leurs versions exactes
 ├── scripts/
-│   └── load_data.py  # charge les données brutes
+│   └── load_data.py        # charge les données brutes
 └── commandes/              # le projet dbt
     ├── dbt_project.yml     # la carte d&#39;identité du projet
     ├── profiles.yml        # la connexion à la base
@@ -1360,7 +1360,16 @@ F03,Plastico,7</code></pre>
 </div>
 <p>Vérifiez la connexion :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt debug</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-note no-icon callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<p><strong>Sortie attendue</strong></p>
+</div>
+<div class="callout-content">
 <pre><code>  Debugged All checks passed!</code></pre>
+</div>
+</div>
+</div>
 <p>Créez enfin un fichier <code>.gitignore</code>. Tout ce qu’il liste se reconstruit à la demande et n’a rien à faire dans git :</p>
 <pre><code># .gitignore
 target/
@@ -1400,14 +1409,23 @@ dbt_packages/
 <span id="cb11-14"><a aria-label="14"></a><span class="ss">        CREATE OR REPLACE TABLE raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> AS</span></span>
 <span id="cb11-15"><a aria-label="15"></a><span class="ss">        SELECT * FROM read_csv(&#39;</span><span class="sc">{</span>URL<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss">.csv&#39;, all_varchar = true)</span></span>
 <span id="cb11-16"><a aria-label="16"></a><span class="ss">    &quot;&quot;&quot;</span>)</span>
-<span id="cb11-17"><a aria-label="17"></a>    <span class="bu">print</span>(<span class="ss">f&quot;raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> chargée&quot;</span>)</span>
+<span id="cb11-17"><a aria-label="17"></a>    <span class="bu">print</span>(<span class="ss">f&quot;Table raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> chargée&quot;</span>)</span>
 <span id="cb11-18"><a aria-label="18"></a></span>
 <span id="cb11-19"><a aria-label="19"></a>connexion.close()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>BASE</code> part de l’emplacement du script (<code>__file__</code>) et remonte jusqu’à la racine : la base est toujours créée dans <code>commandes/</code>, là où dbt la cherche, quel que soit le dossier d’où vous lancez le script.</p>
 <p>Depuis <code>commandes/</code>, on remonte d’un cran avec <code>..</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a aria-label="1"></a><span class="ex">uv</span> run python ../scripts/charger_donnees.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<pre><code>raw.commandes chargée
-raw.fournisseurs chargée</code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a aria-label="1"></a><span class="ex">uv</span> run python ../scripts/load_data.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-note no-icon callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<p><strong>Sortie attendue</strong></p>
+</div>
+<div class="callout-content">
+<pre><code>Table raw.commandes chargée
+Table raw.fournisseurs chargée</code></pre>
+</div>
+</div>
+</div>
 <p><code>all_varchar = true</code> charge toutes les colonnes comme du <strong>texte</strong>, sans rien interpréter. C’est une pratique courante pour les données brutes : si une date est mal écrite, le chargement ne plante pas, et on traite le problème plus tard, dans dbt.</p>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
@@ -1478,19 +1496,37 @@ raw.fournisseurs chargée</code></pre>
 <span id="cb19-7"><a aria-label="7"></a>    <span class="fu">cast</span>(quantite <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> quantite</span>
 <span id="cb19-8"><a aria-label="8"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">&#39;raw&#39;</span>, <span class="st">&#39;commandes&#39;</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt run</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<pre><code> Succeeded model dev_fabienhos.stg_commandes (view) [1 of 1 in 0.01s]
+<div class="callout callout-note no-icon callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<p><strong>Sortie attendue</strong></p>
+</div>
+<div class="callout-content">
+<pre><code> Succeeded model dev_fho.stg_commandes (view) [1 of 1 in 0.01s]
 
 ==================== Execution Summary =====================
 Finished &#39;run&#39; successfully for target &#39;dev&#39; [304ms]
 Processed: 1 model
 Summary: 1 total | 1 success</code></pre>
-<p>dbt a créé une <strong>vue</strong> nommée <code>stg_commandes</code> dans votre schéma (ici, <code>dev_fabienhos</code>). On repose la question, cette fois au modèle. Pour l’appeler, on utilise <code>ref()</code> et non plus <code>source()</code> :</p>
+</div>
+</div>
+</div>
+<p>dbt a créé une <strong>vue</strong> nommée <code>stg_commandes</code> dans votre schéma (ici, <code>dev_fho</code>). On repose la question, cette fois au modèle. Pour l’appeler, on utilise <code>ref()</code> et non plus <code>source()</code> :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select max(quantite) as plus_grande_quantite from {{ ref(&#39;stg_commandes&#39;) }}&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-note no-icon callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<p><strong>Sortie attendue</strong></p>
+</div>
+<div class="callout-content">
 <pre><code>┌──────────────────────┐
 │ plus_grande_quantite │
 ╞══════════════════════╡
 │ 200                  │
 └──────────────────────┘</code></pre>
+</div>
+</div>
+</div>
 <h3 id="ce-que-dbt-envoie-à-la-base">Ce que dbt envoie à la base</h3>
 <p>Ouvrez <code>target/compiled/commandes/models/staging/stg_commandes.sql</code>. C’est votre fichier, avec une seule différence, la dernière ligne :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb24-1"><a aria-label="1"></a><span class="kw">from</span> <span class="ot">&quot;commandes&quot;</span>.<span class="ot">&quot;raw&quot;</span>.<span class="ot">&quot;commandes&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1568,7 +1604,7 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 </div>
 </div>
-<p>Gardez ce projet : le chapitre suivant repart de là pour répondre à votre responsable.</p>
+<p>Maintenant que les fondations sont posées, on va essayer de répondre à notre responsable dans le prochain chapitre.</p>
 <div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1580,7 +1616,7 @@ Summary: 1 total | 1 success</code></pre>
 <div class="callout-content">
 <ul>
 <li><strong><code>Could not set lock on file</code></strong> : un autre programme garde la base ouverte, souvent un notebook ou une extension de VSCode. DuckDB n’accepte qu’un programme en écriture à la fois.</li>
-<li><strong><code>Failed to load duckdb driver</code></strong> : dbt n’a pas pu télécharger son pilote. Vérifiez la connexion internet.</li>
+<li><strong><code>Failed to load duckdb driver</code></strong> : dbt n’a pas pu télécharger son pilote.</li>
 <li><strong><code>The current dir is not a dbt project dir</code></strong> : vous n’êtes pas dans <code>commandes/</code>.</li>
 </ul>
 </div>

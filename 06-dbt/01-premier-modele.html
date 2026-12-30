@@ -678,12 +678,12 @@ F03,Plastico,7</code></pre>
 <p>Un projet dbt, c’est un dossier avec deux fichiers de configuration et un dossier <code>models/</code>. On le crée à la main, avec à côté un dossier <code>scripts/</code> pour le code Python :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> scripts commandes/models/staging</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> commandes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>À la fin du chapitre, vous aurez :</p>
+<p>À la fin du chapitre, vous aurez cette structure :</p>
 <pre><code>commandes-dbt/
 ├── pyproject.toml          # les outils : dbt, duckdb
 ├── uv.lock                 # leurs versions exactes
 ├── scripts/
-│   └── load_data.py  # charge les données brutes
+│   └── load_data.py        # charge les données brutes
 └── commandes/              # le projet dbt
     ├── dbt_project.yml     # la carte d'identité du projet
     ├── profiles.yml        # la connexion à la base
@@ -749,7 +749,22 @@ F03,Plastico,7</code></pre>
 </div>
 <p>Vérifiez la connexion :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt debug</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Sortie attendue
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
 <pre><code>  Debugged All checks passed!</code></pre>
+</div>
+</div>
+</div>
 <p>Créez enfin un fichier <code>.gitignore</code>. Tout ce qu’il liste se reconstruit à la demande et n’a rien à faire dans git :</p>
 <pre><code># .gitignore
 target/
@@ -789,14 +804,29 @@ dbt_packages/
 <span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="ss">        CREATE OR REPLACE TABLE raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> AS</span></span>
 <span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="ss">        SELECT * FROM read_csv('</span><span class="sc">{</span>URL<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss">.csv', all_varchar = true)</span></span>
 <span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="ss">    """</span>)</span>
-<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> chargée"</span>)</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Table raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> chargée"</span>)</span>
 <span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>connexion.close()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>BASE</code> part de l’emplacement du script (<code>__file__</code>) et remonte jusqu’à la racine : la base est toujours créée dans <code>commandes/</code>, là où dbt la cherche, quel que soit le dossier d’où vous lancez le script.</p>
 <p>Depuis <code>commandes/</code>, on remonte d’un cran avec <code>..</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python ../scripts/charger_donnees.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<pre><code>raw.commandes chargée
-raw.fournisseurs chargée</code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python ../scripts/load_data.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Sortie attendue
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<pre><code>Table raw.commandes chargée
+Table raw.fournisseurs chargée</code></pre>
+</div>
+</div>
+</div>
 <p><code>all_varchar = true</code> charge toutes les colonnes comme du <strong>texte</strong>, sans rien interpréter. C’est une pratique courante pour les données brutes : si une date est mal écrite, le chargement ne plante pas, et on traite le problème plus tard, dans dbt.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -838,7 +868,7 @@ raw.fournisseurs chargée</code></pre>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">"select max(quantite) as plus_grande_quantite from {{ source('raw', 'commandes') }}"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Quel résultat attendez-vous, en regardant le tableau ? Lancez la commande et expliquez ce que vous obtenez.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -847,7 +877,7 @@ raw.fournisseurs chargée</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <pre><code>┌──────────────────────┐
 │ plus_grande_quantite │
@@ -872,19 +902,49 @@ raw.fournisseurs chargée</code></pre>
 <span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(quantite <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> quantite</span>
 <span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">'raw'</span>, <span class="st">'commandes'</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt run</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<pre><code> Succeeded model dev_fabienhos.stg_commandes (view) [1 of 1 in 0.01s]
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Sortie attendue
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<pre><code> Succeeded model dev_fho.stg_commandes (view) [1 of 1 in 0.01s]
 
 ==================== Execution Summary =====================
 Finished 'run' successfully for target 'dev' [304ms]
 Processed: 1 model
 Summary: 1 total | 1 success</code></pre>
-<p>dbt a créé une <strong>vue</strong> nommée <code>stg_commandes</code> dans votre schéma (ici, <code>dev_fabienhos</code>). On repose la question, cette fois au modèle. Pour l’appeler, on utilise <code>ref()</code> et non plus <code>source()</code> :</p>
+</div>
+</div>
+</div>
+<p>dbt a créé une <strong>vue</strong> nommée <code>stg_commandes</code> dans votre schéma (ici, <code>dev_fho</code>). On repose la question, cette fois au modèle. Pour l’appeler, on utilise <code>ref()</code> et non plus <code>source()</code> :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">"select max(quantite) as plus_grande_quantite from {{ ref('stg_commandes') }}"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Sortie attendue
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
 <pre><code>┌──────────────────────┐
 │ plus_grande_quantite │
 ╞══════════════════════╡
 │ 200                  │
 └──────────────────────┘</code></pre>
+</div>
+</div>
+</div>
 <section id="ce-que-dbt-envoie-à-la-base" class="level3">
 <h3 class="anchored" data-anchor-id="ce-que-dbt-envoie-à-la-base">Ce que dbt envoie à la base</h3>
 <p>Ouvrez <code>target/compiled/commandes/models/staging/stg_commandes.sql</code>. C’est votre fichier, avec une seule différence, la dernière ligne :</p>
@@ -916,7 +976,7 @@ Summary: 1 total | 1 success</code></pre>
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-1">🧠 À vous de réfléchir</h3>
 <p>La dernière erreur est une <code>Database Error</code>, pas les autres. Pourquoi dbt a-t-il pu trouver les premières tout seul, sans interroger la base ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-12-contents" aria-controls="callout-12" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -925,7 +985,7 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div id="callout-12" class="callout-12-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>dbt lit tout le projet avant de lancer quoi que ce soit. Il connaît donc les fichiers YAML et les sources déclarées : il peut refuser immédiatement un fichier mal indenté ou une source inconnue.</p>
 <p>En revanche, il ne sait pas quelles colonnes contient <code>raw.commandes</code>. Il envoie la requête, et c’est <strong>DuckDB</strong> qui répond qu’il ne connaît pas <code>qantite</code>, en proposant des noms proches.</p>
@@ -945,7 +1005,7 @@ Summary: 1 total | 1 success</code></pre>
 </ol>
 <p>Lancez-le seul avec <code>uv run dbt run -s stg_fournisseurs</code>, puis affichez-le avec <code>uv run dbt show -s stg_fournisseurs</code>.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-13-contents" aria-controls="callout-13" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -954,7 +1014,7 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div id="callout-13" class="callout-13-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/staging/stg_fournisseurs.sql</span></span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span></span>
@@ -972,7 +1032,7 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 </div>
 </div>
-<p>Gardez ce projet : le chapitre suivant repart de là pour répondre à votre responsable.</p>
+<p>Maintenant que les fondations sont posées, on va essayer de répondre à notre responsable dans le prochain chapitre.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -985,7 +1045,7 @@ Summary: 1 total | 1 success</code></pre>
 <div class="callout-body-container callout-body">
 <ul>
 <li><strong><code>Could not set lock on file</code></strong> : un autre programme garde la base ouverte, souvent un notebook ou une extension de VSCode. DuckDB n’accepte qu’un programme en écriture à la fois.</li>
-<li><strong><code>Failed to load duckdb driver</code></strong> : dbt n’a pas pu télécharger son pilote. Vérifiez la connexion internet.</li>
+<li><strong><code>Failed to load duckdb driver</code></strong> : dbt n’a pas pu télécharger son pilote.</li>
 <li><strong><code>The current dir is not a dbt project dir</code></strong> : vous n’êtes pas dans <code>commandes/</code>.</li>
 </ul>
 </div>
