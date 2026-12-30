@@ -661,7 +661,7 @@ F03,Plastico,7</code></pre>
 </section>
 <section id="étape-1-préparer-lespace-de-travail" class="level2">
 <h2 class="anchored" data-anchor-id="étape-1-préparer-lespace-de-travail">Étape 1 : préparer l’espace de travail</h2>
-<p>Un projet dbt contient du SQL et du YAML, pas de code Python. Mais dbt s’installe comme un paquet Python, et toute l’équipe doit utiliser <strong>la même version</strong>. On crée donc l’espace de travail avec <code>uv</code> :</p>
+<p>Un projet dbt contient du SQL et du YAML, pas de code Python. Mais dbt s’installe comme un paquet Python, et toute l’équipe doit utiliser <strong>la même version</strong>. On crée donc l’espace de travail avec <code>uv</code>. Placez-vous d’abord dans un dossier qui n’est <strong>pas</strong> déjà un projet <code>uv</code> (sans <code>pyproject.toml</code>, ni au-dessus), sinon <code>uv</code> rattacherait les deux projets :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> init <span class="at">--bare</span> commandes-dbt</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> commandes-dbt</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> add dbt-oss duckdb</span>
@@ -675,25 +675,33 @@ F03,Plastico,7</code></pre>
 </section>
 <section id="étape-2-créer-le-projet-dbt" class="level2">
 <h2 class="anchored" data-anchor-id="étape-2-créer-le-projet-dbt">Étape 2 : créer le projet dbt</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt init <span class="at">--project-name</span> commandes <span class="at">--skip-profile-setup</span></span>
+<p>Un projet dbt, c’est un dossier avec deux fichiers de configuration et un dossier <code>models/</code>. On le crée à la main :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> commandes/models/staging</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> commandes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><code>--skip-profile-setup</code> évite un menu qui demande de choisir une base de données. DuckDB n’y figure pas, bien qu’il soit pris en charge : on écrira la connexion à la main.</p>
-<p><code>dbt init</code> remplit le projet avec un exemple, <em>jaffle shop</em>. Pour partir d’une page blanche, supprimez dans l’explorateur de fichiers de VSCode :</p>
-<ul>
-<li>le <strong>contenu</strong> de <code>models/</code>, <code>seeds/</code> et <code>macros/</code> ;</li>
-<li>le fichier <code>packages.yml</code>.</li>
-</ul>
-<p>Il reste :</p>
+<p>À la fin du chapitre, vous aurez :</p>
 <pre><code>commandes-dbt/
 ├── pyproject.toml          # les outils : dbt, duckdb
 ├── uv.lock                 # leurs versions exactes
 └── commandes/              # le projet dbt
     ├── dbt_project.yml     # la carte d'identité du projet
-    ├── models/
-    ├── seeds/
-    ├── macros/
-    ├── .gitignore
-    └── README.md</code></pre>
+    ├── profiles.yml        # la connexion à la base
+    ├── .gitignore          # ce que git doit ignorer
+    ├── charger_donnees.py  # le script qui charge les données
+    └── models/
+        └── staging/        # vos premiers modèles</code></pre>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Et <code>dbt init</code> ?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Vous verrez souvent cette commande dans les tutoriels. En v2, elle crée un projet déjà rempli avec un exemple, <em>jaffle shop</em>, qu’il faudrait ensuite vider. Partir d’un dossier vide permet de comprendre à quoi sert chaque fichier.</p>
+</div>
+</div>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -710,12 +718,12 @@ F03,Plastico,7</code></pre>
 </section>
 <section id="étape-3-configurer-le-projet" class="level2">
 <h2 class="anchored" data-anchor-id="étape-3-configurer-le-projet">Étape 3 : configurer le projet</h2>
-<p>Remplacez le contenu de <code>dbt_project.yml</code> par :</p>
+<p>Créez <code>dbt_project.yml</code> dans <code>commandes/</code> :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># dbt_project.yml</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> commandes</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">"1.0.0"</span></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">profile</span><span class="kw">:</span><span class="at"> commandes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Créez ensuite <code>profiles.yml</code>, juste à côté. Il dit à dbt <strong>où</strong> se connecter. Avec DuckDB, la base est un simple fichier :</p>
+<p>Puis <code>profiles.yml</code>, juste à côté. Il dit à dbt <strong>où</strong> se connecter. Avec DuckDB, la base est un simple fichier :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># profiles.yml</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">commandes</span><span class="kw">:</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">target</span><span class="kw">:</span><span class="at"> dev</span></span>
@@ -723,12 +731,30 @@ F03,Plastico,7</code></pre>
 <span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dev</span><span class="kw">:</span></span>
 <span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">type</span><span class="kw">:</span><span class="at"> duckdb</span></span>
 <span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">path</span><span class="kw">:</span><span class="at"> commandes.duckdb</span></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">schema</span><span class="kw">:</span><span class="at"> dev</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>La ligne <code>profile: commandes</code> du premier fichier désigne le bloc <code>commandes:</code> du second. <code>schema: dev</code> indique où dbt rangera ce qu’il construit.</p>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">schema</span><span class="kw">:</span><span class="at"> dev_&lt;user&gt;</span><span class="co">   # mettez votre user ou un pseudo : dev_fabienhos, dev_xxx ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La ligne <code>profile: commandes</code> du premier fichier désigne le bloc <code>commandes:</code> du second. <code>schema</code> indique où dbt rangera ce qu’il construit.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Chacun son schéma
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Remplacez <code>prenom</code> par le vôtre, en minuscules et sans accent. Ici, vous êtes seul sur votre fichier DuckDB, mais en entreprise la base est partagée : si deux personnes construisent <code>stg_commandes</code> dans le même schéma, chacune écrase le travail de l’autre. Prenez l’habitude dès maintenant.</p>
+</div>
+</div>
 <p>Vérifiez la connexion :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt debug</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre><code>  Debugged All checks passed!</code></pre>
-<p>Ajoutez enfin une ligne <code>*.duckdb</code> au fichier <code>.gitignore</code>. La base se reconstruit à tout moment, elle n’a rien à faire dans git.</p>
+<p>Créez enfin un fichier <code>.gitignore</code>. Tout ce qu’il liste se reconstruit à la demande et n’a rien à faire dans git :</p>
+<pre><code># .gitignore
+target/
+logs/
+dbt_packages/
+*.duckdb</code></pre>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -746,23 +772,23 @@ F03,Plastico,7</code></pre>
 <section id="étape-4-charger-les-données-brutes" class="level2">
 <h2 class="anchored" data-anchor-id="étape-4-charger-les-données-brutes">Étape 4 : charger les données brutes</h2>
 <p>dbt est le <strong>T</strong> de l’ELT : il ne charge rien. C’est un petit script Python qui s’en occupe. Créez-le dans <code>commandes/</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># charger_donnees.py</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> duckdb</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>URL <span class="op">=</span> <span class="st">"https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt"</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>connexion <span class="op">=</span> duckdb.<span class="ex">connect</span>(<span class="st">"commandes.duckdb"</span>)</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>connexion.execute(<span class="st">"CREATE SCHEMA IF NOT EXISTS raw"</span>)</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> table <span class="kw">in</span> [<span class="st">"commandes"</span>, <span class="st">"fournisseurs"</span>]:</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    connexion.execute(<span class="ss">f"""</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="ss">        CREATE OR REPLACE TABLE raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> AS</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="ss">        SELECT * FROM read_csv('</span><span class="sc">{</span>URL<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss">.csv', all_varchar = true)</span></span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="ss">    """</span>)</span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> chargée"</span>)</span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>connexion.close()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python charger_donnees.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># charger_donnees.py</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> duckdb</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>URL <span class="op">=</span> <span class="st">"https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt"</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>connexion <span class="op">=</span> duckdb.<span class="ex">connect</span>(<span class="st">"commandes.duckdb"</span>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>connexion.execute(<span class="st">"CREATE SCHEMA IF NOT EXISTS raw"</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> table <span class="kw">in</span> [<span class="st">"commandes"</span>, <span class="st">"fournisseurs"</span>]:</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    connexion.execute(<span class="ss">f"""</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="ss">        CREATE OR REPLACE TABLE raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> AS</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="ss">        SELECT * FROM read_csv('</span><span class="sc">{</span>URL<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss">.csv', all_varchar = true)</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="ss">    """</span>)</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"raw.</span><span class="sc">{</span>table<span class="sc">}</span><span class="ss"> chargée"</span>)</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>connexion.close()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python charger_donnees.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre><code>raw.commandes chargée
 raw.fournisseurs chargée</code></pre>
 <p><code>all_varchar = true</code> charge toutes les colonnes comme du <strong>texte</strong>, sans rien interpréter. C’est une pratique courante pour les données brutes : si une date est mal écrite, le chargement ne plante pas, et on traite le problème plus tard, dans dbt.</p>
@@ -782,15 +808,15 @@ raw.fournisseurs chargée</code></pre>
 </section>
 <section id="étape-5-déclarer-les-sources" class="level2">
 <h2 class="anchored" data-anchor-id="étape-5-déclarer-les-sources">Étape 5 : déclarer les sources</h2>
-<p>dbt ne devine pas que ces tables existent. Créez le dossier <code>models/staging/</code>, puis ce fichier :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># models/staging/_sources.yml</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sources</span><span class="kw">:</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> raw</span><span class="co">            # le schéma où le script a chargé les tables</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">tables</span><span class="kw">:</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> commandes</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> fournisseurs</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>dbt ne devine pas que ces tables existent. Déclarez-les dans <code>models/staging/</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># models/staging/_sources.yml</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sources</span><span class="kw">:</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> raw</span><span class="co">            # le schéma où le script a chargé les tables</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">tables</span><span class="kw">:</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> commandes</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> fournisseurs</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Avant d’écrire un modèle, on <strong>regarde</strong> les données. <code>dbt show --inline</code> lance une requête sans rien créer dans la base :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">"select * from {{ source('raw', 'commandes') }}"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">"select * from {{ source('raw', 'commandes') }}"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre><code>┌─────────────┬────────────────┬───────────────┬────────────────┬──────────┐
 │ id_commande ┆ id_fournisseur ┆ date_commande ┆ date_livraison ┆ quantite │
 ╞═════════════╪════════════════╪═══════════════╪════════════════╪══════════╡
@@ -803,10 +829,10 @@ raw.fournisseurs chargée</code></pre>
 <section id="à-vous-de-réfléchir" class="level3">
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir">🧠 À vous de réfléchir</h3>
 <p>Tout semble correct. On demande maintenant la plus grande quantité commandée :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">"select max(quantite) as plus_grande_quantite from {{ source('raw', 'commandes') }}"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">"select max(quantite) as plus_grande_quantite from {{ source('raw', 'commandes') }}"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Quel résultat attendez-vous, en regardant le tableau ? Lancez la commande et expliquez ce que vous obtenez.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -815,7 +841,7 @@ raw.fournisseurs chargée</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <pre><code>┌──────────────────────┐
 │ plus_grande_quantite │
@@ -831,23 +857,23 @@ raw.fournisseurs chargée</code></pre>
 </section>
 <section id="étape-6-écrire-le-premier-modèle" class="level2">
 <h2 class="anchored" data-anchor-id="étape-6-écrire-le-premier-modèle">Étape 6 : écrire le premier modèle</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/staging/stg_commandes.sql</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(id_commande <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> id_commande,</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    id_fournisseur,</span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(date_commande <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_commande,</span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(date_livraison <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_livraison,</span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(quantite <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> quantite</span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">'raw'</span>, <span class="st">'commandes'</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt run</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<pre><code> Succeeded model dev.stg_commandes (view) [1 of 1 in 0.01s]
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/staging/stg_commandes.sql</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(id_commande <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> id_commande,</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    id_fournisseur,</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(date_commande <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_commande,</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(date_livraison <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_livraison,</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(quantite <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> quantite</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">'raw'</span>, <span class="st">'commandes'</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt run</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre><code> Succeeded model dev_prenom.stg_commandes (view) [1 of 1 in 0.01s]
 
 ==================== Execution Summary =====================
 Finished 'run' successfully for target 'dev' [304ms]
 Processed: 1 model
 Summary: 1 total | 1 success</code></pre>
-<p>dbt a créé une <strong>vue</strong> nommée <code>stg_commandes</code> dans le schéma <code>dev</code>. On repose la question, cette fois au modèle. Pour l’appeler, on utilise <code>ref()</code> et non plus <code>source()</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">"select max(quantite) as plus_grande_quantite from {{ ref('stg_commandes') }}"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>dbt a créé une <strong>vue</strong> nommée <code>stg_commandes</code> dans votre schéma, <code>dev_prenom</code>. On repose la question, cette fois au modèle. Pour l’appeler, on utilise <code>ref()</code> et non plus <code>source()</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">"select max(quantite) as plus_grande_quantite from {{ ref('stg_commandes') }}"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre><code>┌──────────────────────┐
 │ plus_grande_quantite │
 ╞══════════════════════╡
@@ -856,7 +882,7 @@ Summary: 1 total | 1 success</code></pre>
 <section id="ce-que-dbt-envoie-à-la-base" class="level3">
 <h3 class="anchored" data-anchor-id="ce-que-dbt-envoie-à-la-base">Ce que dbt envoie à la base</h3>
 <p>Ouvrez <code>target/compiled/commandes/models/staging/stg_commandes.sql</code>. C’est votre fichier, avec une seule différence, la dernière ligne :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> <span class="ot">"commandes"</span>.<span class="ot">"raw"</span>.<span class="ot">"commandes"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> <span class="ot">"commandes"</span>.<span class="ot">"raw"</span>.<span class="ot">"commandes"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>{ source(...) }</code> a été remplacé par le nom complet de la table. Quand une requête vous surprend, ouvrez ce fichier : c’est du SQL ordinaire, que l’on peut copier et lancer à la main.</p>
 </section>
 </section>
@@ -884,7 +910,7 @@ Summary: 1 total | 1 success</code></pre>
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-1">🧠 À vous de réfléchir</h3>
 <p>La dernière erreur est une <code>Database Error</code>, pas les autres. Pourquoi dbt a-t-il pu trouver les premières tout seul, sans interroger la base ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -893,7 +919,7 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>dbt lit tout le projet avant de lancer quoi que ce soit. Il connaît donc les fichiers YAML et les sources déclarées : il peut refuser immédiatement un fichier mal indenté ou une source inconnue.</p>
 <p>En revanche, il ne sait pas quelles colonnes contient <code>raw.commandes</code>. Il envoie la requête, et c’est <strong>DuckDB</strong> qui répond qu’il ne connaît pas <code>qantite</code>, en proposant des noms proches.</p>
@@ -913,7 +939,7 @@ Summary: 1 total | 1 success</code></pre>
 </ol>
 <p>Lancez-le seul avec <code>uv run dbt run -s stg_fournisseurs</code>, puis affichez-le avec <code>uv run dbt show -s stg_fournisseurs</code>.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -922,14 +948,14 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/staging/stg_fournisseurs.sql</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span></span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    id_fournisseur,</span>
-<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    nom <span class="kw">as</span> nom_fournisseur,</span>
-<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(delai_promis_jours <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> delai_promis_jours</span>
-<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">'raw'</span>, <span class="st">'fournisseurs'</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/staging/stg_fournisseurs.sql</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    id_fournisseur,</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    nom <span class="kw">as</span> nom_fournisseur,</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cast</span>(delai_promis_jours <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> delai_promis_jours</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">'raw'</span>, <span class="st">'fournisseurs'</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre><code>┌────────────────┬─────────────────┬────────────────────┐
 │ id_fournisseur ┆ nom_fournisseur ┆ delai_promis_jours │
 ╞════════════════╪═════════════════╪════════════════════╡
@@ -969,8 +995,8 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li><code>uv</code> fige la version de dbt, <code>dbt init</code> crée le projet.</li>
-<li><code>dbt_project.yml</code> décrit le projet, <code>profiles.yml</code> la connexion.</li>
+<li><code>uv</code> fige la version de dbt. Un projet dbt minimal, c’est <code>dbt_project.yml</code>, <code>profiles.yml</code> et un dossier <code>models/</code>.</li>
+<li><code>profiles.yml</code> décrit la connexion, avec <strong>un schéma par personne</strong>.</li>
 <li>On charge les données brutes sans les modifier, puis on les déclare comme <strong>sources</strong>.</li>
 <li><code>dbt debug</code> teste la connexion, <code>dbt run</code> construit, <code>dbt show</code> affiche.</li>
 <li>Le staging donne à chaque colonne un nom clair et son <strong>vrai type</strong> : un nombre stocké en texte donne des résultats faux, sans erreur.</li>
