@@ -52,7 +52,7 @@ Cinq commandes, trois fournisseurs : assez peu pour vérifier chaque résultat �
 
 ## Étape 1 : préparer l'espace de travail
 
-Un projet dbt contient du SQL et du YAML, pas de code Python. Mais dbt s'installe comme un paquet Python, et toute l'équipe doit utiliser **la même version**. On crée donc l'espace de travail avec `uv` :
+Un projet dbt contient du SQL et du YAML, pas de code Python. Mais dbt s'installe comme un paquet Python, et toute l'équipe doit utiliser **la même version**. On crée donc l'espace de travail avec `uv`. Placez-vous d'abord dans un dossier qui n'est **pas** déjà un projet `uv` (sans `pyproject.toml`, ni au-dessus), sinon `uv` rattacherait les deux projets :
 
 ```bash
 uv init --bare commandes-dbt
@@ -69,19 +69,14 @@ La dernière commande doit répondre `dbt-oss 2.` suivi du numéro de version.
 
 ## Étape 2 : créer le projet dbt
 
+Un projet dbt, c'est un dossier avec deux fichiers de configuration et un dossier `models/`. On le crée à la main :
+
 ```bash
-uv run dbt init --project-name commandes --skip-profile-setup
+mkdir -p commandes/models/staging
 cd commandes
 ```
 
-`--skip-profile-setup` évite un menu qui demande de choisir une base de données. DuckDB n'y figure pas, bien qu'il soit pris en charge : on écrira la connexion à la main.
-
-`dbt init` remplit le projet avec un exemple, *jaffle shop*. Pour partir d'une page blanche, supprimez dans l'explorateur de fichiers de VSCode :
-
-- le **contenu** de `models/`, `seeds/` et `macros/` ;
-- le fichier `packages.yml`.
-
-Il reste :
+À la fin du chapitre, vous aurez :
 
 ```
 commandes-dbt/
@@ -89,12 +84,17 @@ commandes-dbt/
 ├── uv.lock                 # leurs versions exactes
 └── commandes/              # le projet dbt
     ├── dbt_project.yml     # la carte d'identité du projet
-    ├── models/
-    ├── seeds/
-    ├── macros/
-    ├── .gitignore
-    └── README.md
+    ├── profiles.yml        # la connexion à la base
+    ├── .gitignore          # ce que git doit ignorer
+    ├── charger_donnees.py  # le script qui charge les données
+    └── models/
+        └── staging/        # vos premiers modèles
 ```
+
+:::{.callout-note}
+## Et `dbt init` ?
+Vous verrez souvent cette commande dans les tutoriels. En v2, elle crée un projet déjà rempli avec un exemple, *jaffle shop*, qu'il faudrait ensuite vider. Partir d'un dossier vide permet de comprendre à quoi sert chaque fichier.
+:::
 
 :::{.callout-warning}
 ## Restez dans `commandes/`
@@ -103,7 +103,7 @@ Toutes les commandes de ce chapitre se lancent désormais depuis `commandes/`, l
 
 ## Étape 3 : configurer le projet
 
-Remplacez le contenu de `dbt_project.yml` par :
+Créez `dbt_project.yml` dans `commandes/` :
 
 ```yaml
 # dbt_project.yml
@@ -112,7 +112,7 @@ version: "1.0.0"
 profile: commandes
 ```
 
-Créez ensuite `profiles.yml`, juste à côté. Il dit à dbt **où** se connecter. Avec DuckDB, la base est un simple fichier :
+Puis `profiles.yml`, juste à côté. Il dit à dbt **où** se connecter. Avec DuckDB, la base est un simple fichier :
 
 ```yaml
 # profiles.yml
@@ -122,10 +122,15 @@ commandes:
     dev:
       type: duckdb
       path: commandes.duckdb
-      schema: dev
+      schema: dev_<user>   # mettez votre user ou un pseudo : dev_fabienhos, dev_xxx ...
 ```
 
-La ligne `profile: commandes` du premier fichier désigne le bloc `commandes:` du second. `schema: dev` indique où dbt rangera ce qu'il construit.
+La ligne `profile: commandes` du premier fichier désigne le bloc `commandes:` du second. `schema` indique où dbt rangera ce qu'il construit.
+
+:::{.callout-tip}
+## Chacun son schéma
+Remplacez `prenom` par le vôtre, en minuscules et sans accent. Ici, vous êtes seul sur votre fichier DuckDB, mais en entreprise la base est partagée : si deux personnes construisent `stg_commandes` dans le même schéma, chacune écrase le travail de l'autre. Prenez l'habitude dès maintenant.
+:::
 
 Vérifiez la connexion :
 
@@ -137,7 +142,15 @@ uv run dbt debug
   Debugged All checks passed!
 ```
 
-Ajoutez enfin une ligne `*.duckdb` au fichier `.gitignore`. La base se reconstruit à tout moment, elle n'a rien à faire dans git.
+Créez enfin un fichier `.gitignore`. Tout ce qu'il liste se reconstruit à la demande et n'a rien à faire dans git :
+
+```
+# .gitignore
+target/
+logs/
+dbt_packages/
+*.duckdb
+```
 
 :::{.callout-warning}
 ## Jamais de mot de passe dans `profiles.yml`
@@ -185,7 +198,7 @@ Dans la page sur les bases de données, nous avons vu qu'il ne faut **jamais** c
 
 ## Étape 5 : déclarer les sources
 
-dbt ne devine pas que ces tables existent. Créez le dossier `models/staging/`, puis ce fichier :
+dbt ne devine pas que ces tables existent. Déclarez-les dans `models/staging/` :
 
 ```yaml
 # models/staging/_sources.yml
@@ -258,7 +271,7 @@ uv run dbt run
 ```
 
 ```
- Succeeded model dev.stg_commandes (view) [1 of 1 in 0.01s]
+ Succeeded model dev_prenom.stg_commandes (view) [1 of 1 in 0.01s]
 
 ==================== Execution Summary =====================
 Finished 'run' successfully for target 'dev' [304ms]
@@ -266,7 +279,7 @@ Processed: 1 model
 Summary: 1 total | 1 success
 ```
 
-dbt a créé une **vue** nommée `stg_commandes` dans le schéma `dev`. On repose la question, cette fois au modèle. Pour l'appeler, on utilise `ref()` et non plus `source()` :
+dbt a créé une **vue** nommée `stg_commandes` dans votre schéma, `dev_prenom`. On repose la question, cette fois au modèle. Pour l'appeler, on utilise `ref()` et non plus `source()` :
 
 ```bash
 uv run dbt show --inline "select max(quantite) as plus_grande_quantite from {{ ref('stg_commandes') }}"
@@ -382,8 +395,8 @@ Gardez ce projet : le chapitre suivant repart de là pour répondre à votre res
 
 :::{.callout-important}
 ## À retenir
-- `uv` fige la version de dbt, `dbt init` crée le projet.
-- `dbt_project.yml` décrit le projet, `profiles.yml` la connexion.
+- `uv` fige la version de dbt. Un projet dbt minimal, c'est `dbt_project.yml`, `profiles.yml` et un dossier `models/`.
+- `profiles.yml` décrit la connexion, avec **un schéma par personne**.
 - On charge les données brutes sans les modifier, puis on les déclare comme **sources**.
 - `dbt debug` teste la connexion, `dbt run` construit, `dbt show` affiche.
 - Le staging donne à chaque colonne un nom clair et son **vrai type** : un nombre stocké en texte donne des résultats faux, sans erreur.
