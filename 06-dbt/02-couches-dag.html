@@ -71,7 +71,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<link href="../07-Cloud/index.html" rel="next">
+<link href="../06-dbt/03-tests.html" rel="next">
 <link href="../06-dbt/01-premier-modele.html" rel="prev">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
@@ -520,6 +520,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Couches et DAG</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../06-dbt/03-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tests</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -823,7 +829,7 @@ Tip
 <span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>),</span>
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>final <span class="kw">as</span> (</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>jointure <span class="kw">as</span> (</span>
 <span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span></span>
 <span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>        commandes.id_commande,</span>
@@ -832,20 +838,27 @@ Tip
 <span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        commandes.date_livraison,</span>
 <span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        commandes.quantite,</span>
 <span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        fournisseurs.delai_promis_jours,</span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        commandes.date_livraison <span class="op">-</span> commandes.date_commande <span class="kw">as</span> delai_reel_jours,</span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>        commandes.date_livraison <span class="op">-</span> commandes.date_commande</span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        <span class="op">&gt;</span> fournisseurs.delai_promis_jours <span class="kw">as</span> est_en_retard</span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">from</span> commandes</span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">left</span> <span class="kw">join</span> fournisseurs</span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>        <span class="kw">on</span> commandes.id_fournisseur <span class="op">=</span> fournisseurs.id_fournisseur</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        commandes.date_livraison <span class="op">-</span> commandes.date_commande <span class="kw">as</span> delai_reel_jours</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">from</span> commandes</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">left</span> <span class="kw">join</span> fournisseurs</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>        <span class="kw">on</span> commandes.id_fournisseur <span class="op">=</span> fournisseurs.id_fournisseur</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>),</span>
 <span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>final <span class="kw">as</span> (</span>
 <span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>C’est un peu long pour une jointure, mais cette forme a un intérêt :</p>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>        <span class="op">*</span>,</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>        delai_reel_jours <span class="op">&gt;</span> delai_promis_jours <span class="kw">as</span> est_en_retard</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">from</span> jointure</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Décortiquons ce qui se passe ici :</p>
 <ul>
-<li>les premiers blocs <code>with</code> listent les <strong>entrées</strong> : en lisant le haut du fichier, on sait de quoi dépend le modèle ;</li>
-<li>le bloc <code>final</code> contient la logique ;</li>
+<li>les premiers blocs <code>with</code> listent les <strong>entrées</strong> : en lisant le haut du fichier, on sait de quoi dépend le modèle</li>
+<li>les blocs suivants avancent d’une étape à la fois : <code>jointure</code> calcule le délai, <code>final</code> le compare au délai promis. <code>est_en_retard</code> vaut vrai ou faux</li>
 <li>pour comprendre un problème, on remplace la dernière ligne par <code>select * from commandes</code>, le temps de regarder.</li>
 </ul>
 <section id="à-vous-de-réfléchir" class="level3">
@@ -904,7 +917,7 @@ Tip
 <span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>La règle du retard est écrite <strong>une seule fois</strong>, dans <code>fct_commandes</code>. Ici, on se contente de compter. Le jour où la règle change, il n’y a qu’un fichier à modifier.</p>
+<p>La règle du retard est écrite dans <code>fct_commandes</code>. Ici, on se contente de compter. Le jour où la règle change, il n’y a qu’un fichier à modifier.</p>
 </section>
 <section id="étape-5-tout-construire" class="level2">
 <h2 class="anchored" data-anchor-id="étape-5-tout-construire">Étape 5 : tout construire</h2>
@@ -921,10 +934,7 @@ Tip
 </div>
 <div id="callout-7" class="callout-7-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<pre><code>Using CPython 3.13.18 interpreter at: /usr/local/bin/python3
-Creating virtual environment at: /tmp/tuto-4gauxkcw/commandes-dbt/.venv
-Installed 5 packages in 3ms
- Succeeded model dev_fho_staging.stg_fournisseurs (view) [2 of 5 in 0.03s]
+<pre><code> Succeeded model dev_fho_staging.stg_fournisseurs (view) [2 of 5 in 0.03s]
  Succeeded model dev_fho_staging.stg_commandes (view) [1 of 5 in 0.03s]
  Succeeded model dev_fho_marts.dim_fournisseurs (table) [3 of 5 in 0.02s]
  Succeeded model dev_fho_marts.fct_commandes (table) [4 of 5 in 0.02s]
@@ -958,15 +968,9 @@ Summary: 5 total | 5 success</code></pre>
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>Dans les <code>ref()</code>. Chaque appel crée une flèche entre deux modèles, et dbt suit les flèches.</li>
-<li>On créerait une boucle : chaque modèle attendrait l’autre. Il n’existe plus d’ordre possible, et dbt refuse de démarrer :</li>
+<li>On créerait une boucle : <code>stg_commandes</code> attendrait <code>performance_fournisseurs</code>, qui attend <code>fct_commandes</code>, qui attend <code>stg_commandes</code>. Il n’existe plus d’ordre possible. Si vous essayez, dbt refuse de démarrer :</li>
 </ol>
-<pre><code>[error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -&gt; [model.commandes.stg_commandes] -&gt; [model.commandes.performance_fournisseurs] -&gt; [model.commandes.fct_commandes]
-[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.fct_commandes] depends on [model.commandes.stg_commandes]
-  --&gt; models/marts/fct_commandes.sql:4:19
-[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.stg_commandes] depends on [model.commandes.performance_fournisseurs]
-  --&gt; models/staging/stg_commandes.sql:9:4
-[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.performance_fournisseurs] depends on [model.commandes.fct_commandes]
-  --&gt; models/marts/performance_fournisseurs.sql:4:19</code></pre>
+<pre><code>[error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -&gt; [model.commandes.stg_commandes] -&gt; [model.commandes.performance_fournisseurs] -&gt; [model.commandes.fct_commandes]</code></pre>
 <p>Ce graphe s’appelle le <strong>DAG</strong>, pour <em>directed acyclic graph</em> : un graphe orienté <strong>sans boucle</strong>.</p>
 </div>
 </div>
@@ -1730,8 +1734,8 @@ commandes.marts.performance_fournisseurs</code></pre>
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../07-Cloud/index.html" class="pagination-link" aria-label="Cloud">
-        <span class="nav-page-text">Cloud</span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../06-dbt/03-tests.html" class="pagination-link" aria-label="Tests">
+        <span class="nav-page-text">Tests</span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>

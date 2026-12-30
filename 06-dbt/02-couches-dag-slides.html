@@ -4539,7 +4539,7 @@ z-index: 1000;
 <span id="cb3-11"><a aria-label="11"></a></span>
 <span id="cb3-12"><a aria-label="12"></a>),</span>
 <span id="cb3-13"><a aria-label="13"></a></span>
-<span id="cb3-14"><a aria-label="14"></a>final <span class="kw">as</span> (</span>
+<span id="cb3-14"><a aria-label="14"></a>jointure <span class="kw">as</span> (</span>
 <span id="cb3-15"><a aria-label="15"></a></span>
 <span id="cb3-16"><a aria-label="16"></a>    <span class="kw">select</span></span>
 <span id="cb3-17"><a aria-label="17"></a>        commandes.id_commande,</span>
@@ -4548,20 +4548,27 @@ z-index: 1000;
 <span id="cb3-20"><a aria-label="20"></a>        commandes.date_livraison,</span>
 <span id="cb3-21"><a aria-label="21"></a>        commandes.quantite,</span>
 <span id="cb3-22"><a aria-label="22"></a>        fournisseurs.delai_promis_jours,</span>
-<span id="cb3-23"><a aria-label="23"></a>        commandes.date_livraison <span class="op">-</span> commandes.date_commande <span class="kw">as</span> delai_reel_jours,</span>
-<span id="cb3-24"><a aria-label="24"></a>        commandes.date_livraison <span class="op">-</span> commandes.date_commande</span>
-<span id="cb3-25"><a aria-label="25"></a>        <span class="op">&gt;</span> fournisseurs.delai_promis_jours <span class="kw">as</span> est_en_retard</span>
-<span id="cb3-26"><a aria-label="26"></a>    <span class="kw">from</span> commandes</span>
-<span id="cb3-27"><a aria-label="27"></a>    <span class="kw">left</span> <span class="kw">join</span> fournisseurs</span>
-<span id="cb3-28"><a aria-label="28"></a>        <span class="kw">on</span> commandes.id_fournisseur <span class="op">=</span> fournisseurs.id_fournisseur</span>
+<span id="cb3-23"><a aria-label="23"></a>        commandes.date_livraison <span class="op">-</span> commandes.date_commande <span class="kw">as</span> delai_reel_jours</span>
+<span id="cb3-24"><a aria-label="24"></a>    <span class="kw">from</span> commandes</span>
+<span id="cb3-25"><a aria-label="25"></a>    <span class="kw">left</span> <span class="kw">join</span> fournisseurs</span>
+<span id="cb3-26"><a aria-label="26"></a>        <span class="kw">on</span> commandes.id_fournisseur <span class="op">=</span> fournisseurs.id_fournisseur</span>
+<span id="cb3-27"><a aria-label="27"></a></span>
+<span id="cb3-28"><a aria-label="28"></a>),</span>
 <span id="cb3-29"><a aria-label="29"></a></span>
-<span id="cb3-30"><a aria-label="30"></a>)</span>
+<span id="cb3-30"><a aria-label="30"></a>final <span class="kw">as</span> (</span>
 <span id="cb3-31"><a aria-label="31"></a></span>
-<span id="cb3-32"><a aria-label="32"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>C’est un peu long pour une jointure, mais cette forme a un intérêt :</p>
+<span id="cb3-32"><a aria-label="32"></a>    <span class="kw">select</span></span>
+<span id="cb3-33"><a aria-label="33"></a>        <span class="op">*</span>,</span>
+<span id="cb3-34"><a aria-label="34"></a>        delai_reel_jours <span class="op">&gt;</span> delai_promis_jours <span class="kw">as</span> est_en_retard</span>
+<span id="cb3-35"><a aria-label="35"></a>    <span class="kw">from</span> jointure</span>
+<span id="cb3-36"><a aria-label="36"></a></span>
+<span id="cb3-37"><a aria-label="37"></a>)</span>
+<span id="cb3-38"><a aria-label="38"></a></span>
+<span id="cb3-39"><a aria-label="39"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Décortiquons ce qui se passe ici :</p>
 <ul>
-<li>les premiers blocs <code>with</code> listent les <strong>entrées</strong> : en lisant le haut du fichier, on sait de quoi dépend le modèle ;</li>
-<li>le bloc <code>final</code> contient la logique ;</li>
+<li>les premiers blocs <code>with</code> listent les <strong>entrées</strong> : en lisant le haut du fichier, on sait de quoi dépend le modèle</li>
+<li>les blocs suivants avancent d’une étape à la fois : <code>jointure</code> calcule le délai, <code>final</code> le compare au délai promis. <code>est_en_retard</code> vaut vrai ou faux</li>
 <li>pour comprendre un problème, on remplace la dernière ligne par <code>select * from commandes</code>, le temps de regarder.</li>
 </ul>
 <h3 id="à-vous-de-réfléchir">🧠 À vous de réfléchir</h3>
@@ -4615,7 +4622,7 @@ z-index: 1000;
 <span id="cb4-27"><a aria-label="27"></a>)</span>
 <span id="cb4-28"><a aria-label="28"></a></span>
 <span id="cb4-29"><a aria-label="29"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>La règle du retard est écrite <strong>une seule fois</strong>, dans <code>fct_commandes</code>. Ici, on se contente de compter. Le jour où la règle change, il n’y a qu’un fichier à modifier.</p>
+<p>La règle du retard est écrite dans <code>fct_commandes</code>. Ici, on se contente de compter. Le jour où la règle change, il n’y a qu’un fichier à modifier.</p>
 </section>
 <section id="étape-5-tout-construire" class="slide level2 scrollable">
 <h2>Étape 5 : tout construire</h2>
@@ -4626,10 +4633,7 @@ z-index: 1000;
 <p><strong>Sortie attendue</strong></p>
 </div>
 <div class="callout-content">
-<pre><code>Using CPython 3.13.18 interpreter at: /usr/local/bin/python3
-Creating virtual environment at: /tmp/tuto-4gauxkcw/commandes-dbt/.venv
-Installed 5 packages in 3ms
- Succeeded model dev_fho_staging.stg_fournisseurs (view) [2 of 5 in 0.03s]
+<pre><code> Succeeded model dev_fho_staging.stg_fournisseurs (view) [2 of 5 in 0.03s]
  Succeeded model dev_fho_staging.stg_commandes (view) [1 of 5 in 0.03s]
  Succeeded model dev_fho_marts.dim_fournisseurs (table) [3 of 5 in 0.02s]
  Succeeded model dev_fho_marts.fct_commandes (table) [4 of 5 in 0.02s]
@@ -4659,15 +4663,9 @@ Summary: 5 total | 5 success</code></pre>
 <div class="callout-content">
 <ol type="1">
 <li>Dans les <code>ref()</code>. Chaque appel crée une flèche entre deux modèles, et dbt suit les flèches.</li>
-<li>On créerait une boucle : chaque modèle attendrait l’autre. Il n’existe plus d’ordre possible, et dbt refuse de démarrer :</li>
+<li>On créerait une boucle : <code>stg_commandes</code> attendrait <code>performance_fournisseurs</code>, qui attend <code>fct_commandes</code>, qui attend <code>stg_commandes</code>. Il n’existe plus d’ordre possible. Si vous essayez, dbt refuse de démarrer :</li>
 </ol>
-<pre><code>[error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -&gt; [model.commandes.stg_commandes] -&gt; [model.commandes.performance_fournisseurs] -&gt; [model.commandes.fct_commandes]
-[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.fct_commandes] depends on [model.commandes.stg_commandes]
-  --&gt; models/marts/fct_commandes.sql:4:19
-[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.stg_commandes] depends on [model.commandes.performance_fournisseurs]
-  --&gt; models/staging/stg_commandes.sql:9:4
-[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.performance_fournisseurs] depends on [model.commandes.fct_commandes]
-  --&gt; models/marts/performance_fournisseurs.sql:4:19</code></pre>
+<pre><code>[error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -&gt; [model.commandes.stg_commandes] -&gt; [model.commandes.performance_fournisseurs] -&gt; [model.commandes.fct_commandes]</code></pre>
 <p>Ce graphe s’appelle le <strong>DAG</strong>, pour <em>directed acyclic graph</em> : un graphe orienté <strong>sans boucle</strong>.</p>
 </div>
 </div>
