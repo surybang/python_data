@@ -1,0 +1,385 @@
+---
+title: "Couches et DAG"
+format:
+  html: default
+  revealjs:
+    output-file: 02-couches-dag-slides.html
+    embed-resources: true
+    scrollable: true
+format-links:
+  - format: revealjs
+    text: "Voir les slides"
+    icon: file-slides
+---
+
+:::{.callout-tip}
+Ce chapitre se suit dans un **terminal**. Ouvrez un service VSCode sur SSP Cloud, puis un terminal (menu *Terminal* → *New Terminal*) 👇
+
+[![Open In SSP Cloud](https://img.shields.io/badge/SSPCloud-Lancer%20VSCode-blue?logo=visualstudiocode)](https://datalab.sspcloud.fr/launcher/ide/vscode-python?autoLaunch=true)
+:::
+
+Vous avez deux modèles qui nettoient les données brutes. Il est temps de répondre à votre responsable : **quels fournisseurs livrent en retard ?**
+
+On pourrait tout écrire dans une seule grande requête. Elle marcherait, mais personne n'oserait la modifier dans six mois. Ce chapitre montre comment découper ce travail en petits modèles, et comment dbt les assemble.
+
+:::{.callout-note}
+## Avant de commencer
+Placez-vous dans le dossier du projet, `commandes-dbt/commandes/`. Si la base `commandes.duckdb` a disparu, relancez `uv run python ../scripts/load_data.py` puis `uv run dbt run`.
+:::
+
+## Étape 1 : partir de la réponse
+
+Avant d'écrire du SQL, on part de ce qu'on veut obtenir et on remonte :
+
+1. À la fin, il faut **une ligne par fournisseur**, avec son nombre de commandes et de retards.
+2. Pour compter les retards, il faut **une ligne par commande**, avec une colonne qui dit si elle est en retard.
+3. Pour savoir si une commande est en retard, il faut comparer son délai réel au **délai promis**, qui se trouve dans la table des fournisseurs.
+
+Chaque étape donne un modèle :
+
+| Modèle | Une ligne par... | Son rôle |
+|---|---|---|
+| `dim_fournisseurs` | fournisseur | Décrire les fournisseurs |
+| `fct_commandes` | commande | Calculer le délai et le retard |
+| `performance_fournisseurs` | fournisseur | Répondre à la question |
+
+:::{.callout-tip}
+## « Une ligne par... »
+C'est le **grain** de la table, vu dans l'introduction. Prenez l'habitude de finir cette phrase avant d'écrire un modèle. Si vous n'y arrivez pas, le modèle n'est pas encore clair.
+:::
+
+Les préfixes viennent de la modélisation d'entrepôts de données :
+
+- **`dim_`** pour une **dimension** : ce qui décrit (un fournisseur, un produit, une ville) ;
+- **`fct_`** pour un **fait** : ce qui se passe (une commande, une vente, une livraison).
+
+## Étape 2 : configurer les couches
+
+Les modèles qui nettoient restent dans `models/staging/`. Ceux qui répondent aux questions vont dans `models/marts/`. On règle chaque couche **par dossier**, dans `dbt_project.yml` :
+
+```yaml
+# dbt_project.yml
+name: commandes
+version: "1.0.0"
+profile: commandes
+
+models:
+  commandes:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
+```
+
+- **`+materialized`** : le staging est fait de **vues**, légères et toujours à jour. Les marts sont des **tables**, car on les lit souvent.
+- **`+schema`** : chaque couche a son schéma. dbt l'ajoute **après** le vôtre : `staging` devient `dev_fho_staging`. Vous restez donc chez vous.
+
+:::{.callout-note}
+## Vue ou table ?
+La documentation de dbt conseille une progression simple : commencer par une vue ; si elle devient lente à lire, passer en table ; si la table devient longue à construire, passer en incrémental. On ne saute pas les étapes « au cas où ».
+:::
+
+## Étape 3 : la dimension et les faits
+
+Créez le dossier `models/marts/`. La dimension est très simple, elle reprend le staging :
+
+```sql
+-- models/marts/dim_fournisseurs.sql
+select
+    id_fournisseur,
+    nom_fournisseur,
+    delai_promis_jours
+from {{ ref('stg_fournisseurs') }}
+```
+
+Les faits demandent une jointure :
+
+```sql
+-- models/marts/fct_commandes.sql
+with commandes as (
+
+    select * from {{ ref('stg_commandes') }}
+
+),
+
+fournisseurs as (
+
+    select * from {{ ref('dim_fournisseurs') }}
+
+),
+
+final as (
+
+    select
+        commandes.id_commande,
+        commandes.id_fournisseur,
+        commandes.date_commande,
+        commandes.date_livraison,
+        commandes.quantite,
+        fournisseurs.delai_promis_jours,
+        commandes.date_livraison - commandes.date_commande as delai_reel_jours,
+        commandes.date_livraison - commandes.date_commande
+        > fournisseurs.delai_promis_jours as est_en_retard
+    from commandes
+    left join fournisseurs
+        on commandes.id_fournisseur = fournisseurs.id_fournisseur
+
+)
+
+select * from final
+```
+
+C'est un peu long pour une jointure, mais cette forme a un intérêt :
+
+- les premiers blocs `with` listent les **entrées** : en lisant le haut du fichier, on sait de quoi dépend le modèle ;
+- le bloc `final` contient la logique ;
+- pour comprendre un problème, on remplace la dernière ligne par `select * from commandes`, le temps de regarder.
+
+### 🧠 À vous de réfléchir
+
+Pourquoi un `left join` plutôt qu'un `inner join` ? Imaginez qu'une commande porte le fournisseur `F09`, absent de la table des fournisseurs. Que devient-elle dans chaque cas ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+- Avec un `inner join`, la commande **disparaît**. Le nombre de commandes baisse, et rien ne vous prévient.
+- Avec un `left join`, elle reste, avec un `delai_promis_jours` vide. Le problème est visible, et on pourra écrire un test pour le détecter.
+
+Tant qu'on prépare les données, on ne perd pas de lignes sans l'avoir décidé.
+:::
+
+## Étape 4 : le modèle qui répond
+
+```sql
+-- models/marts/performance_fournisseurs.sql
+with commandes as (
+
+    select * from {{ ref('fct_commandes') }}
+
+),
+
+fournisseurs as (
+
+    select * from {{ ref('dim_fournisseurs') }}
+
+),
+
+final as (
+
+    select
+        fournisseurs.id_fournisseur,
+        fournisseurs.nom_fournisseur,
+        count(*) as nb_commandes,
+        count_if(commandes.est_en_retard) as nb_retards,
+        round(100.0 * count_if(commandes.est_en_retard) / count(*), 1) as taux_retard_pct
+    from commandes
+    inner join fournisseurs
+        on commandes.id_fournisseur = fournisseurs.id_fournisseur
+    group by fournisseurs.id_fournisseur, fournisseurs.nom_fournisseur
+
+)
+
+select * from final
+```
+
+La règle du retard est écrite **une seule fois**, dans `fct_commandes`. Ici, on se contente de compter. Le jour où la règle change, il n'y a qu'un fichier à modifier.
+
+## Étape 5 : tout construire
+
+```bash
+uv run dbt run
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+Using CPython 3.13.18 interpreter at: /usr/local/bin/python3
+Creating virtual environment at: /tmp/tuto-4gauxkcw/commandes-dbt/.venv
+Installed 5 packages in 3ms
+ Succeeded model dev_fho_staging.stg_fournisseurs (view) [2 of 5 in 0.03s]
+ Succeeded model dev_fho_staging.stg_commandes (view) [1 of 5 in 0.03s]
+ Succeeded model dev_fho_marts.dim_fournisseurs (table) [3 of 5 in 0.02s]
+ Succeeded model dev_fho_marts.fct_commandes (table) [4 of 5 in 0.02s]
+ Succeeded model dev_fho_marts.performance_fournisseurs (table) [5 of 5 in 0.03s]
+
+==================== Execution Summary =====================
+Finished 'run' successfully for target 'dev' [430ms]
+Processed: 5 models
+Summary: 5 total | 5 success
+```
+:::
+
+### 🧠 À vous de réfléchir
+
+Regardez l'ordre des lignes et les numéros entre crochets. Vous n'avez écrit nulle part dans quel ordre lancer les modèles.
+
+1. Où dbt a-t-il trouvé cet ordre ?
+2. Que se passerait-il si `stg_commandes` contenait un `ref('performance_fournisseurs')` ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+1. Dans les `ref()`. Chaque appel crée une flèche entre deux modèles, et dbt suit les flèches.
+2. On créerait une boucle : chaque modèle attendrait l'autre. Il n'existe plus d'ordre possible, et dbt refuse de démarrer :
+
+```
+[error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -> [model.commandes.stg_commandes] -> [model.commandes.performance_fournisseurs] -> [model.commandes.fct_commandes]
+[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.fct_commandes] depends on [model.commandes.stg_commandes]
+  --> models/marts/fct_commandes.sql:4:19
+[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.stg_commandes] depends on [model.commandes.performance_fournisseurs]
+  --> models/staging/stg_commandes.sql:9:4
+[error] [CyclicDependency (dbt1022)]:    Cycle 1:  [model.commandes.performance_fournisseurs] depends on [model.commandes.fct_commandes]
+  --> models/marts/performance_fournisseurs.sql:4:19
+```
+
+Ce graphe s'appelle le **DAG**, pour *directed acyclic graph* : un graphe orienté **sans boucle**.
+:::
+
+Voici le graphe de votre projet :
+
+```{mermaid}
+flowchart LR
+  rc[(raw.commandes)] --> sc[stg_commandes]
+  rf[(raw.fournisseurs)] --> sf[stg_fournisseurs]
+  sf --> df[dim_fournisseurs]
+  sc --> fc[fct_commandes]
+  df --> fc
+  fc --> pf[performance_fournisseurs]
+  df --> pf
+```
+
+## Étape 6 : répondre à votre responsable
+
+```bash
+uv run dbt show -s performance_fournisseurs
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌────────────────┬─────────────────┬──────────────┬────────────┬─────────────────┐
+│ id_fournisseur ┆ nom_fournisseur ┆ nb_commandes ┆ nb_retards ┆ taux_retard_pct │
+╞════════════════╪═════════════════╪══════════════╪════════════╪═════════════════╡
+│ F01            ┆ Acier SA        ┆ 2            ┆ 0          ┆ 0.0             │
+│ F02            ┆ BoisPlus        ┆ 2            ┆ 1          ┆ 50.0            │
+│ F03            ┆ Plastico        ┆ 1            ┆ 1          ┆ 100.0           │
+└────────────────┴─────────────────┴──────────────┴────────────┴─────────────────┘
+```
+:::
+
+L'ordre des lignes peut être différent chez vous : une table n'a pas d'ordre tant qu'on ne le demande pas.
+
+### 🧠 À vous de réfléchir
+
+Rédigez en deux phrases la réponse que vous enverriez à votre responsable. Faut-il changer de fournisseur ? Lequel ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Plastico affiche 100 % de retard, mais sur **une seule** commande. Le taux est exact, et il ne veut pas dire grand-chose : la prochaine livraison pourrait le ramener à 50 %.
+
+Une réponse honnête :
+
+> Sur cinq commandes, deux sont arrivées en retard : une chez BoisPlus, une chez Plastico. C'est trop peu pour juger un fournisseur, il faudrait regarder plusieurs mois.
+
+C'est pour cela qu'on garde `nb_commandes` à côté du taux. Un pourcentage seul cache le nombre de cas sur lequel il repose.
+:::
+
+## Étape 7 : ne lancer qu'une partie du projet
+
+Avec cinq modèles, `dbt run` est instantané. Avec cinq cents, on choisit ce qu'on lance avec `-s` (pour `--select`) :
+
+| Sélection | Ce qui est lancé |
+|---|---|
+| `-s fct_commandes` | Ce modèle seul |
+| `-s +fct_commandes` | Ce modèle et tout ce dont il **dépend** |
+| `-s fct_commandes+` | Ce modèle et tout ce qui en **découle** |
+| `-s marts` | Tout le dossier `models/marts/` |
+
+Le `+` se lit comme une flèche : à gauche, on remonte vers les sources ; à droite, on descend vers les résultats.
+
+`dbt ls` affiche une sélection sans rien lancer. C'est le bon réflexe quand on hésite.
+
+### 🧠 À vous de réfléchir
+
+Vous venez de modifier `dim_fournisseurs`. Sans rien lancer, écrivez la liste des modèles que relancera `uv run dbt run -s dim_fournisseurs+`. Vérifiez ensuite avec `dbt ls`.
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+```bash
+uv run dbt ls -s dim_fournisseurs+
+```
+
+```
+commandes.marts.dim_fournisseurs
+commandes.marts.fct_commandes
+commandes.marts.performance_fournisseurs
+```
+
+Trois modèles. `fct_commandes` en fait partie, car il lit le délai promis dans la dimension. Les deux modèles de staging, eux, sont **avant** `dim_fournisseurs` : ils ne bougent pas.
+:::
+
+## Étape 8 : ce que dbt laisse derrière lui
+
+Regardons ce que contient la base :
+
+```bash
+uv run dbt show --limit 20 --inline "select table_schema, table_name, table_type from information_schema.tables order by table_schema, table_name"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌─────────────────┬──────────────────────────┬────────────┐
+│ table_schema    ┆ table_name               ┆ table_type │
+╞═════════════════╪══════════════════════════╪════════════╡
+│ dev_fho         ┆ stg_commandes            ┆ VIEW       │
+│ dev_fho         ┆ stg_fournisseurs         ┆ VIEW       │
+│ dev_fho_marts   ┆ dim_fournisseurs         ┆ BASE TABLE │
+│ dev_fho_marts   ┆ fct_commandes            ┆ BASE TABLE │
+│ dev_fho_marts   ┆ performance_fournisseurs ┆ BASE TABLE │
+│ dev_fho_staging ┆ stg_commandes            ┆ VIEW       │
+│ dev_fho_staging ┆ stg_fournisseurs         ┆ VIEW       │
+│ raw             ┆ commandes                ┆ BASE TABLE │
+│ raw             ┆ fournisseurs             ┆ BASE TABLE │
+└─────────────────┴──────────────────────────┴────────────┘
+```
+:::
+
+### 🧠 À vous de réfléchir
+
+`stg_commandes` et `stg_fournisseurs` apparaissent **deux fois**. D'où viennent les premières ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Du chapitre 1. À ce moment-là, dbt les avait créées dans `dev_fho`. Depuis l'étape 2, elles vont dans `dev_fho_staging`.
+
+dbt crée et remplace, mais il **ne supprime pas** ce qui ne correspond plus à rien. Un modèle renommé, déplacé ou effacé laisse son ancienne table dans la base. dbt ne s'en occupe plus, et quelqu'un peut continuer à la lire sans le savoir.
+
+Ici, c'est sans danger : supprimez le fichier `commandes.duckdb`, puis relancez le chargement et `dbt run`. En entreprise, on fait le ménage à la main, après avoir vérifié que plus personne n'utilise la table.
+:::
+
+:::{.callout-note collapse="true"}
+## Pour aller plus loin : et la couche intermediate ?
+
+Notre projet passe directement du staging aux marts, et c'est très bien. On ajoute une couche `intermediate/` (préfixe `int_`) quand un calcul est réutilisé par plusieurs marts, ou quand un mart devient trop long à lire. Vous en aurez besoin au prochain chapitre.
+:::
+
+:::{.callout-important}
+## À retenir
+- On part de la question et on remonte vers les sources.
+- Pour chaque modèle, on sait finir la phrase « une ligne par... ».
+- Une **dimension** (`dim_`) décrit, un **fait** (`fct_`) enregistre ce qui se passe.
+- Une règle métier s'écrit à **un seul** endroit.
+- On règle la matérialisation et le schéma par dossier, dans `dbt_project.yml`.
+- dbt déduit l'ordre d'exécution des `ref()` : c'est le **DAG**.
+- `+modele` remonte vers les sources, `modele+` descend vers les résultats.
+- dbt ne supprime pas les anciennes tables.
+:::

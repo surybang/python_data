@@ -78,6 +78,8 @@ website:
         contents:
           - text: "Premier modèle"
             href: 06-dbt/01-premier-modele.qmd
+          - text: "Couches et DAG"
+            href: 06-dbt/02-couches-dag.qmd
       - section: "Cloud"
         href: 07-Cloud/index.qmd
         contents:
