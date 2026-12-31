@@ -167,21 +167,21 @@ uv run dbt show --inline "select * from {{ ref('stg_commandes') }} where id_comm
 
 Trois collègues proposent chacun leur solution :
 
-- **Alice** : « On retire le test, ce n'est que deux commandes. »
-- **Bilal** : « On ajoute `select distinct` dans `stg_commandes`. »
-- **Chloé** : « On ne garde qu'une ligne par commande, la plus complète. »
+- **A** : « On retire le test, ce n'est que deux commandes. »
+- **B** : « On ajoute `select distinct` dans `stg_commandes`. »
+- **C** : « On ne garde qu'une ligne par commande, la plus complète. »
 
 Regardez bien les deux commandes concernées. Qui a raison ?
 
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
 
-**Chloé.** Les deux cas sont différents :
+**C.** Les deux cas sont différents :
 
 - la commande 50 est présente deux fois **à l'identique** : `distinct` suffirait ;
 - la commande 88 est présente en **deux versions** : la première sans date de livraison, la seconde une fois livrée. Les lignes sont différentes, `distinct` les garderait toutes les deux.
 
-Alice, elle, a coupé l'alarme parce qu'elle sonnait.
+A, elle, a coupé l'alarme parce qu'elle sonnait.
 
 Le test a surtout révélé une erreur dans notre raisonnement. On croyait que le grain de `stg_commandes` était « une ligne par commande ». C'est en réalité « une ligne par **version reçue** d'une commande ».
 :::
@@ -356,7 +356,7 @@ models:
 ```
 
 :::{.callout-warning}
-## `warn` n'est pas une poubelle
+## `warn` n'est pas là que pour faire jolie dans votre terminal
 Un avertissement que personne ne lit ne sert à rien. Utilisez-le pour un problème **connu**, en attente d'une réponse, et notez à qui vous l'avez signalé.
 :::
 
