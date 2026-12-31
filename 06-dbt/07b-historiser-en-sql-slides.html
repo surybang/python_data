@@ -1537,7 +1537,7 @@ margin-right: 0; }
 <p><strong>Sortie attendue</strong></p>
 </div>
 <div class="callout-content">
-<pre><code>    Passed unit_test dev_fho_marts_dbt_test__audit.test_versions_fournisseurs [1 of 1 in 0.05s]
+<pre><code>    Passed unit_test dev_fho_marts_dbt_test__audit.test_versions_fournisseurs [1 of 1 in 0.03s]
 ==================== Execution Summary =====================
 Summary: 1 total | 1 success</code></pre>
 </div>
@@ -1545,32 +1545,80 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 <p>Un avantage au passage : cette logique se <strong>teste</strong>, puisque c’est du SQL. Un snapshot, lui, n’est qu’une configuration.</p>
 </section>
-<section id="étape-5-la-photo-manquante" class="slide level2">
-<h2>Étape 5 : la photo manquante</h2>
-<p>Il reste un risque. Si la photo d’octobre n’est jamais chargée, le calcul ne se plaint pas : il compare novembre à septembre. Un changement survenu en octobre serait daté de novembre.</p>
-<p>On ne peut pas inventer une photo, mais on peut signaler son absence :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb16-1"><a aria-label="1"></a><span class="co">-- tests/assert_aucune_photo_manquante.sql</span></span>
-<span id="cb16-2"><a aria-label="2"></a><span class="co">-- Les photos des fournisseurs doivent se suivre, un mois après l&#39;autre.</span></span>
-<span id="cb16-3"><a aria-label="3"></a><span class="kw">with</span> photos <span class="kw">as</span> (</span>
-<span id="cb16-4"><a aria-label="4"></a></span>
-<span id="cb16-5"><a aria-label="5"></a>    <span class="kw">select</span> <span class="kw">distinct</span> _as_of_date</span>
-<span id="cb16-6"><a aria-label="6"></a>    <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
-<span id="cb16-7"><a aria-label="7"></a></span>
-<span id="cb16-8"><a aria-label="8"></a>)</span>
-<span id="cb16-9"><a aria-label="9"></a></span>
-<span id="cb16-10"><a aria-label="10"></a>, ecarts <span class="kw">as</span> (</span>
-<span id="cb16-11"><a aria-label="11"></a></span>
-<span id="cb16-12"><a aria-label="12"></a>    <span class="kw">select</span> _as_of_date</span>
-<span id="cb16-13"><a aria-label="13"></a>         , <span class="fu">lag</span>(_as_of_date) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> _as_of_date) <span class="kw">as</span> _previous_date</span>
-<span id="cb16-14"><a aria-label="14"></a>    <span class="kw">from</span> photos</span>
-<span id="cb16-15"><a aria-label="15"></a></span>
-<span id="cb16-16"><a aria-label="16"></a>)</span>
-<span id="cb16-17"><a aria-label="17"></a></span>
-<span id="cb16-18"><a aria-label="18"></a><span class="kw">select</span> _previous_date</span>
-<span id="cb16-19"><a aria-label="19"></a>     , _as_of_date</span>
-<span id="cb16-20"><a aria-label="20"></a><span class="kw">from</span> ecarts</span>
-<span id="cb16-21"><a aria-label="21"></a><span class="kw">where</span> _as_of_date <span class="op">&gt;</span> _previous_date <span class="op">+</span> <span class="dt">interval</span> <span class="dv">1</span> <span class="dt">month</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="étape-5-la-photo-qui-narrive-pas" class="slide level2 scrollable">
+<h2>Étape 5 : la photo qui n’arrive pas</h2>
+<p>Tout repose maintenant sur les photos. Le jour où le fichier de décembre n’arrive pas, rien ne plante : dbt recalcule tranquillement avec celui de novembre, et tous les tests passent. dbt a un outil pour ça, et il ne demande <strong>aucun SQL</strong> : la <strong>fraîcheur</strong> des sources. On indique quelle date regarder et l’âge à ne pas dépasser. Dans <code>_sources.yml</code>, complétez la table <code>fournisseurs</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb16-1"><a aria-label="1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> fournisseurs</span></span>
+<span id="cb16-2"><a aria-label="2"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb16-3"><a aria-label="3"></a><span class="at">          </span><span class="fu">loaded_at_field</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;cast(_as_of_date as timestamptz)&quot;</span></span>
+<span id="cb16-4"><a aria-label="4"></a><span class="at">          </span><span class="fu">freshness</span><span class="kw">:</span></span>
+<span id="cb16-5"><a aria-label="5"></a><span class="at">            </span><span class="fu">warn_after</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">count</span><span class="kw">:</span><span class="at"> </span><span class="dv">35</span><span class="kw">,</span><span class="at"> </span><span class="fu">period</span><span class="kw">:</span><span class="at"> day</span><span class="kw">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>On attend une photo par mois : 35 jours laissent un peu de marge. Le <code>cast</code> est nécessaire, car dbt veut une date <strong>avec une heure</strong>.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt source freshness</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-note no-icon callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<p><strong>Sortie attendue</strong></p>
+</div>
+<div class="callout-content">
+<pre><code>    Warned source raw.fournisseurs (last updated 1month 30days 7h 34m 51s ago) [0.02s]
+[warning] [StaleSource (dbt1063)]: Stale source source.commandes.raw.fournisseurs</code></pre>
+</div>
+</div>
+</div>
+<p>La dernière photo date du 1er novembre : dbt vous prévient qu’elle est trop vieille. C’est normal ici, puisque notre histoire s’arrête en novembre.</p>
+<ul>
+<li><code>warn_after</code> avertit. On peut ajouter <code>error_after</code>, avec un délai plus long : la commande échoue alors, et bloque ce qui suit dans un traitement automatique.</li>
+<li><code>dbt build</code> ne vérifie <strong>pas</strong> la fraîcheur : c’est une commande à part, qu’on lance avant.</li>
+</ul>
+<h3 id="à-vous-de-réfléchir-2">🧠 À vous de réfléchir</h3>
+<ol type="1">
+<li>Pourquoi regarder <code>_as_of_date</code> plutôt que <code>_loaded_at</code> ?</li>
+<li>La source envoie un fichier par jour, sauf le week-end. Avec une limite de 24 heures, que se passe-t-il le dimanche ?</li>
+</ol>
+<div class="callout callout-tip callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>💡 Voir la solution</strong></p>
+</div>
+<div class="callout-content">
+<ol type="1">
+<li>Si quelqu’un recharge le vieux fichier de septembre, <code>_loaded_at</code> vaut aujourd’hui et tout paraît frais. <code>_as_of_date</code> dit de quand date vraiment la photo la plus récente.</li>
+<li>Une fausse alerte : le dernier fichier date de vendredi. Le plus simple est de lancer la vérification <strong>seulement les jours où un fichier est attendu</strong>, un peu après son heure d’arrivée. Une alerte qui se trompe chaque week-end finit par ne plus être lue.</li>
+</ol>
+</div>
+</div>
+</div>
+</section>
+<section id="étape-6-la-photo-oubliée-au-milieu" class="slide level2">
+<h2>Étape 6 : la photo oubliée au milieu</h2>
+<p>La fraîcheur ne regarde que la photo la <strong>plus récente</strong>. Si octobre n’a jamais été chargé mais que novembre est là, elle ne voit rien. Le calcul non plus : il compare novembre à septembre, et un changement d’octobre serait daté de novembre.</p>
+<p>Pour ce trou-là, il faut un test :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb19-1"><a aria-label="1"></a><span class="co">-- tests/assert_aucune_photo_manquante.sql</span></span>
+<span id="cb19-2"><a aria-label="2"></a><span class="co">-- Les photos des fournisseurs doivent se suivre, un mois après l&#39;autre.</span></span>
+<span id="cb19-3"><a aria-label="3"></a><span class="kw">with</span> photos <span class="kw">as</span> (</span>
+<span id="cb19-4"><a aria-label="4"></a></span>
+<span id="cb19-5"><a aria-label="5"></a>    <span class="kw">select</span> <span class="kw">distinct</span> _as_of_date</span>
+<span id="cb19-6"><a aria-label="6"></a>    <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
+<span id="cb19-7"><a aria-label="7"></a></span>
+<span id="cb19-8"><a aria-label="8"></a>)</span>
+<span id="cb19-9"><a aria-label="9"></a></span>
+<span id="cb19-10"><a aria-label="10"></a>, ecarts <span class="kw">as</span> (</span>
+<span id="cb19-11"><a aria-label="11"></a></span>
+<span id="cb19-12"><a aria-label="12"></a>    <span class="kw">select</span> _as_of_date</span>
+<span id="cb19-13"><a aria-label="13"></a>         , <span class="fu">lag</span>(_as_of_date) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> _as_of_date) <span class="kw">as</span> _previous_date</span>
+<span id="cb19-14"><a aria-label="14"></a>    <span class="kw">from</span> photos</span>
+<span id="cb19-15"><a aria-label="15"></a></span>
+<span id="cb19-16"><a aria-label="16"></a>)</span>
+<span id="cb19-17"><a aria-label="17"></a></span>
+<span id="cb19-18"><a aria-label="18"></a><span class="kw">select</span> _previous_date</span>
+<span id="cb19-19"><a aria-label="19"></a>     , _as_of_date</span>
+<span id="cb19-20"><a aria-label="20"></a><span class="kw">from</span> ecarts</span>
+<span id="cb19-21"><a aria-label="21"></a><span class="kw">where</span> _as_of_date <span class="op">&gt;</span> _previous_date <span class="op">+</span> <span class="dt">interval</span> <span class="dv">1</span> <span class="dt">month</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1582,6 +1630,80 @@ Summary: 30 total | 30 success</code></pre>
 </div>
 </div>
 </div>
+<h3 id="à-vous-de-réfléchir-3">🧠 À vous de réfléchir</h3>
+<p>Comment adapter ce test à un fichier <strong>quotidien</strong> ? Et si rien n’arrive le week-end ni les jours fériés ?</p>
+<div class="callout callout-tip callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>💡 Voir la solution</strong></p>
+</div>
+<div class="callout-content">
+<p>Pour un fichier tous les jours sans exception, <code>interval 1 day</code> suffit.</p>
+<p>Avec des jours sans fichier, l’écart ne veut plus rien dire : du vendredi au lundi, trois jours, c’est normal. On change de méthode : on dresse la liste des jours <strong>attendus</strong>, et on cherche ceux qui manquent. Les jours fériés viennent d’un seed, <code>jours_feries.csv</code>, avec une colonne <code>jour</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb22-1"><a aria-label="1"></a><span class="kw">with</span> photos <span class="kw">as</span> (</span>
+<span id="cb22-2"><a aria-label="2"></a></span>
+<span id="cb22-3"><a aria-label="3"></a>    <span class="kw">select</span> <span class="kw">distinct</span> _as_of_date</span>
+<span id="cb22-4"><a aria-label="4"></a>    <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
+<span id="cb22-5"><a aria-label="5"></a></span>
+<span id="cb22-6"><a aria-label="6"></a>)</span>
+<span id="cb22-7"><a aria-label="7"></a></span>
+<span id="cb22-8"><a aria-label="8"></a>, calendrier <span class="kw">as</span> (</span>
+<span id="cb22-9"><a aria-label="9"></a></span>
+<span id="cb22-10"><a aria-label="10"></a>    <span class="kw">select</span> <span class="fu">cast</span>(jour <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> jour</span>
+<span id="cb22-11"><a aria-label="11"></a>    <span class="kw">from</span> generate_series(</span>
+<span id="cb22-12"><a aria-label="12"></a>        (<span class="kw">select</span> <span class="fu">min</span>(_as_of_date) <span class="kw">from</span> photos)</span>
+<span id="cb22-13"><a aria-label="13"></a>        , (<span class="kw">select</span> <span class="fu">max</span>(_as_of_date) <span class="kw">from</span> photos)</span>
+<span id="cb22-14"><a aria-label="14"></a>        , <span class="dt">interval</span> <span class="dv">1</span> <span class="dt">day</span></span>
+<span id="cb22-15"><a aria-label="15"></a>    ) <span class="kw">as</span> serie (jour)</span>
+<span id="cb22-16"><a aria-label="16"></a></span>
+<span id="cb22-17"><a aria-label="17"></a>)</span>
+<span id="cb22-18"><a aria-label="18"></a></span>
+<span id="cb22-19"><a aria-label="19"></a><span class="kw">select</span> calendrier.jour <span class="kw">as</span> photo_manquante</span>
+<span id="cb22-20"><a aria-label="20"></a><span class="kw">from</span> calendrier</span>
+<span id="cb22-21"><a aria-label="21"></a><span class="kw">left</span> <span class="kw">join</span> photos</span>
+<span id="cb22-22"><a aria-label="22"></a>    <span class="kw">on</span> calendrier.jour <span class="op">=</span> photos._as_of_date</span>
+<span id="cb22-23"><a aria-label="23"></a><span class="kw">left</span> <span class="kw">join</span> {{ <span class="fu">ref</span>(<span class="st">&#39;jours_feries&#39;</span>) }} <span class="kw">as</span> feries</span>
+<span id="cb22-24"><a aria-label="24"></a>    <span class="kw">on</span> calendrier.jour <span class="op">=</span> feries.jour</span>
+<span id="cb22-25"><a aria-label="25"></a><span class="kw">where</span> photos._as_of_date <span class="kw">is</span> <span class="kw">null</span></span>
+<span id="cb22-26"><a aria-label="26"></a>    <span class="kw">and</span> feries.jour <span class="kw">is</span> <span class="kw">null</span></span>
+<span id="cb22-27"><a aria-label="27"></a>    <span class="kw">and</span> <span class="fu">extract</span>(isodow <span class="kw">from</span> calendrier.jour) <span class="op">&lt;=</span> <span class="dv">5</span>  <span class="co">-- de lundi (1) à vendredi (5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Fraîcheur</th>
+<th>Test de continuité</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Question</td>
+<td>La dernière photo est-elle assez récente ?</td>
+<td>Manque-t-il une photo au milieu ?</td>
+</tr>
+<tr class="even">
+<td>S’écrit</td>
+<td>En configuration</td>
+<td>En SQL</td>
+</tr>
+<tr class="odd">
+<td>Se lance avec</td>
+<td><code>dbt source freshness</code></td>
+<td><code>dbt build</code></td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="snapshot-ou-sql" class="slide level2">
 <h2>Snapshot ou SQL ?</h2>
@@ -1661,7 +1783,7 @@ Summary: 30 total | 30 success</code></pre>
 <li>Un stock que l’on empile contient déjà tout l’historique.</li>
 <li><code>lag</code> trouve les changements, <code>lead</code> ferme les versions.</li>
 <li>Un <code>group by</code> ne suffit pas : une valeur peut <strong>revenir</strong>.</li>
-<li>Une photo manquante ne provoque aucune erreur : il faut un test.</li>
+<li>Une photo manquante ne provoque aucune erreur. <code>dbt source freshness</code> surveille la <strong>dernière</strong>, un test surveille les <strong>trous</strong>.</li>
 <li>Si on peut garder toutes les photos, on calcule. Sinon, on prend un snapshot.</li>
 <li>Tout ce qui se recalcule se corrige.</li>
 </ul>
