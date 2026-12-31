@@ -25,7 +25,7 @@ Au chapitre précédent, retrouver l'historique a demandé de rejouer les fichie
 Placez-vous dans `commandes-dbt/commandes/`, avec le chapitre 7 terminé. Relancez cette requête et gardez le résultat sous les yeux, c'est lui qu'il faudra retrouver :
 
 ```bash
-uv run dbt show --limit 10 --inline "select * from {{ ref('dim_fournisseurs_historique') }} order by id_fournisseur, _valid_from"
+uv run dbt show --limit 10 --inline "select * from {{ ref('dim_fournisseurs_histo') }} order by id_fournisseur, _valid_from"
 ```
 :::
 
@@ -143,7 +143,7 @@ Voici les trois photos de BoisPlus, et ce qu'on veut en tirer :
 Deux fonctions de fenêtrage suffisent : `lag` regarde la ligne **précédente**, `lead` la ligne **suivante**.
 
 ```sql
--- models/marts/dim_fournisseurs_historique.sql
+-- models/marts/dim_fournisseurs_histo.sql
 with photos as (
 
     select * from {{ ref('stg_fournisseurs') }}
@@ -212,7 +212,7 @@ select * from final
 select id_fournisseur
      , nom_fournisseur
      , delai_promis_jours
-from {{ ref('dim_fournisseurs_historique') }}
+from {{ ref('dim_fournisseurs_histo') }}
 qualify row_number() over (
     partition by id_fournisseur
     order by _valid_from desc
@@ -227,7 +227,7 @@ rm -r snapshots
 
 ```bash
 uv run dbt build
-uv run dbt show --limit 10 --inline "select * from {{ ref('dim_fournisseurs_historique') }} order by id_fournisseur, _valid_from"
+uv run dbt show --limit 10 --inline "select * from {{ ref('dim_fournisseurs_histo') }} order by id_fournisseur, _valid_from"
 ```
 
 :::{.callout-note collapse="true" icon=false}
@@ -247,7 +247,7 @@ uv run dbt show --limit 10 --inline "select * from {{ ref('dim_fournisseurs_hist
 ```
 :::
 
-Le même résultat qu'avec le snapshot, à la ligne près. `fct_commandes` n'a pas bougé d'une virgule : elle lit `dim_fournisseurs_historique` sans savoir comment elle est fabriquée.
+Le même résultat qu'avec le snapshot, à la ligne près. `fct_commandes` n'a pas bougé d'une virgule : elle lit `dim_fournisseurs_histo` sans savoir comment elle est fabriquée.
 
 ## Étape 4 : le raccourci qui ne marche pas
 
@@ -278,7 +278,7 @@ Ce cas arrivera un jour. Autant l'écrire dans un test unitaire, à la fin de `_
 ```{.yaml}
   - name: test_versions_fournisseurs
     description: "Une valeur qui revient ouvre une nouvelle version, une photo identique n'en ouvre pas."
-    model: dim_fournisseurs_historique
+    model: dim_fournisseurs_histo
     given:
       - input: ref('stg_fournisseurs')
         rows:
