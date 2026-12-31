@@ -1416,7 +1416,8 @@ margin-right: 0; }
 <p><strong>Supprimer la base, vraiment ?</strong></p>
 </div>
 <div class="callout-content">
-<p>Oui, et c’est un bon test. Les données sont dans les fichiers CSV, les calculs sont dans git : tout se reconstruit en deux commandes. Si l’idée de supprimer votre base vous inquiète, c’est que quelque chose n’existe <strong>que</strong> dedans. Cela vaut pour votre base de développement, jamais pour une base partagée.</p>
+<p>Oui, et c’est un bon test. Les données sont dans les fichiers CSV, les calculs sont dans git : tout se reconstruit en deux commandes. C’est vrai aussi en production : ce que dbt calcule doit toujours pouvoir être reconstruit. Si l’idée de supprimer votre base vous inquiète, c’est que quelque chose n’existe <strong>que</strong> dedans : trouvez quoi, et mettez-le à l’abri. 🕵️‍♀️</p>
+<p>Sur une base partagée, on ne la supprime pas pour autant : d’autres personnes s’en servent pendant ce temps.</p>
 </div>
 </div>
 </div>
@@ -1527,7 +1528,7 @@ margin-right: 0; }
 <span id="cb5-47"><a aria-label="47"></a>)</span>
 <span id="cb5-48"><a aria-label="48"></a></span>
 <span id="cb5-49"><a aria-label="49"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Le bloc <code>config</code> placé dans le fichier l’emporte sur <code>dbt_project.yml</code>, qui prévoyait une vue. Le reste tient en quatre éléments :</p>
+<p>Le bloc <code>config</code> placé dans le fichier l’emporte sur <code>dbt_project.yml</code>, qui prévoyait une vue (on dit qu’on fait un <em>override</em> de la config). Le reste tient en quatre éléments :</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -1639,7 +1640,7 @@ Summary: 22 total | 21 success | 1 warn</code></pre>
 </div>
 </div>
 </div>
-<p>170 lignes viennent du premier lancement et n’ont pas été recalculées. Les 230 autres viennent du second. Le jour où un chiffre paraît étrange, c’est par là qu’on commence.</p>
+<p>170 lignes viennent du premier lancement et n’ont pas été recalculées. Les 230 autres viennent du second. Le jour où un chiffre paraît étrange, c’est par là qu’on commence. 🔎</p>
 <div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
