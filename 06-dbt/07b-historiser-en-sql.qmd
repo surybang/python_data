@@ -301,7 +301,7 @@ uv run dbt test -s test_versions_fournisseurs
 ## Sortie attendue
 
 ```
-    Passed unit_test dev_fho_marts_dbt_test__audit.test_versions_fournisseurs [1 of 1 in 0.05s]
+    Passed unit_test dev_fho_marts_dbt_test__audit.test_versions_fournisseurs [1 of 1 in 0.03s]
 ==================== Execution Summary =====================
 Summary: 1 total | 1 success
 ```
@@ -309,11 +309,55 @@ Summary: 1 total | 1 success
 
 Un avantage au passage : cette logique se **teste**, puisque c'est du SQL. Un snapshot, lui, n'est qu'une configuration.
 
-## Étape 5 : la photo manquante
+## Étape 5 : la photo qui n'arrive pas
 
-Il reste un risque. Si la photo d'octobre n'est jamais chargée, le calcul ne se plaint pas : il compare novembre à septembre. Un changement survenu en octobre serait daté de novembre.
+Tout repose maintenant sur les photos. Le jour où le fichier de décembre n'arrive pas, rien ne plante : dbt recalcule tranquillement avec celui de novembre, et tous les tests passent. dbt a un outil pour ça, et il ne demande **aucun SQL** : la **fraîcheur** des sources. On indique quelle date regarder et l'âge à ne pas dépasser. Dans `_sources.yml`, complétez la table `fournisseurs` :
 
-On ne peut pas inventer une photo, mais on peut signaler son absence :
+```{.yaml}
+      - name: fournisseurs
+        config:
+          loaded_at_field: "cast(_as_of_date as timestamptz)"
+          freshness:
+            warn_after: {count: 35, period: day}
+```
+
+On attend une photo par mois : 35 jours laissent un peu de marge. Le `cast` est nécessaire, car dbt veut une date **avec une heure**.
+
+```bash
+uv run dbt source freshness
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+    Warned source raw.fournisseurs (last updated 1month 30days 7h 34m 51s ago) [0.02s]
+[warning] [StaleSource (dbt1063)]: Stale source source.commandes.raw.fournisseurs
+```
+:::
+
+La dernière photo date du 1er novembre : dbt vous prévient qu'elle est trop vieille. C'est normal ici, puisque notre histoire s'arrête en novembre.
+
+- `warn_after` avertit. On peut ajouter `error_after`, avec un délai plus long : la commande échoue alors, et bloque ce qui suit dans un traitement automatique.
+- `dbt build` ne vérifie **pas** la fraîcheur : c'est une commande à part, qu'on lance avant.
+
+### 🧠 À vous de réfléchir
+
+1. Pourquoi regarder `_as_of_date` plutôt que `_loaded_at` ?
+2. La source envoie un fichier par jour, sauf le week-end. Avec une limite de 24 heures, que se passe-t-il le dimanche ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+1. Si quelqu'un recharge le vieux fichier de septembre, `_loaded_at` vaut aujourd'hui et tout paraît frais. `_as_of_date` dit de quand date vraiment la photo la plus récente.
+2. Une fausse alerte : le dernier fichier date de vendredi. Le plus simple est de lancer la vérification **seulement les jours où un fichier est attendu**, un peu après son heure d'arrivée. Une alerte qui se trompe chaque week-end finit par ne plus être lue.
+:::
+
+## Étape 6 : la photo oubliée au milieu
+
+La fraîcheur ne regarde que la photo la **plus récente**. Si octobre n'a jamais été chargé mais que novembre est là, elle ne voit rien. Le calcul non plus : il compare novembre à septembre, et un changement d'octobre serait daté de novembre.
+
+Pour ce trou-là, il faut un test :
 
 ```sql
 -- tests/assert_aucune_photo_manquante.sql
@@ -352,6 +396,54 @@ Summary: 30 total | 30 success
 ```
 :::
 
+### 🧠 À vous de réfléchir
+
+Comment adapter ce test à un fichier **quotidien** ? Et si rien n'arrive le week-end ni les jours fériés ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Pour un fichier tous les jours sans exception, `interval 1 day` suffit.
+
+Avec des jours sans fichier, l'écart ne veut plus rien dire : du vendredi au lundi, trois jours, c'est normal. On change de méthode : on dresse la liste des jours **attendus**, et on cherche ceux qui manquent. Les jours fériés viennent d'un seed, `jours_feries.csv`, avec une colonne `jour` :
+
+```{.sql}
+with photos as (
+
+    select distinct _as_of_date
+    from {{ ref('stg_fournisseurs') }}
+
+)
+
+, calendrier as (
+
+    select cast(jour as date) as jour
+    from generate_series(
+        (select min(_as_of_date) from photos)
+        , (select max(_as_of_date) from photos)
+        , interval 1 day
+    ) as serie (jour)
+
+)
+
+select calendrier.jour as photo_manquante
+from calendrier
+left join photos
+    on calendrier.jour = photos._as_of_date
+left join {{ ref('jours_feries') }} as feries
+    on calendrier.jour = feries.jour
+where photos._as_of_date is null
+    and feries.jour is null
+    and extract(isodow from calendrier.jour) <= 5  -- de lundi (1) à vendredi (5)
+```
+:::
+
+| | Fraîcheur | Test de continuité |
+|---|---|---|
+| Question | La dernière photo est-elle assez récente ? | Manque-t-il une photo au milieu ? |
+| S'écrit | En configuration | En SQL |
+| Se lance avec | `dbt source freshness` | `dbt build` |
+
 ## Snapshot ou SQL ?
 
 | | Snapshot | Photos + SQL |
@@ -382,7 +474,7 @@ Pensez aussi à la personne qui reprendra le projet dans dix ans. Un historique 
 - Un stock que l'on empile contient déjà tout l'historique.
 - `lag` trouve les changements, `lead` ferme les versions.
 - Un `group by` ne suffit pas : une valeur peut **revenir**.
-- Une photo manquante ne provoque aucune erreur : il faut un test.
+- Une photo manquante ne provoque aucune erreur. `dbt source freshness` surveille la **dernière**, un test surveille les **trous**.
 - Si on peut garder toutes les photos, on calcule. Sinon, on prend un snapshot.
 - Tout ce qui se recalcule se corrige.
 :::
