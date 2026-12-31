@@ -85,7 +85,7 @@ Source : [Best practices for materializations](https://docs.getdbt.com/best-prac
 
 :::{.callout-note}
 ## Et bronze, silver, gold ?
-En entreprise, vous entendrez souvent parler d'architecture **médaillon**. C'est la même idée, avec d'autres noms :
+Vous entendrez souvent parler d'architecture **médaillon**. C'est la même idée, avec d'autres noms :
 
 | Médaillon | Dans notre projet | Contenu |
 |---|---|---|
