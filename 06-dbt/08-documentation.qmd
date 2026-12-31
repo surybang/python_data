@@ -1,0 +1,410 @@
+---
+title: "Documenter son projet"
+format:
+  html: default
+  revealjs:
+    output-file: 08-documentation-slides.html
+    embed-resources: true
+    scrollable: true
+format-links:
+  - format: revealjs
+    text: "Voir les slides"
+    icon: file-slides
+---
+
+:::{.callout-tip}
+Ce chapitre se suit dans un **terminal**. Ouvrez un service VSCode sur SSP Cloud, puis un terminal (menu *Terminal* → *New Terminal*) 👇
+
+[![Open In SSP Cloud](https://img.shields.io/badge/SSPCloud-Lancer%20VSCode-blue?logo=visualstudiocode)](https://datalab.sspcloud.fr/launcher/ide/vscode-python?autoLaunch=true)
+:::
+
+Lundi, une nouvelle collègue ouvre `performance_fournisseurs` et vous demande : « Un retard, c'est par rapport à quoi ? Et les commandes pas encore livrées, elles comptent ? » Vous connaissez les réponses. Mais elles sont dans votre tête, et vous partez en congé vendredi. Ce chapitre montre comment les écrire **à côté du code**, puis en faire un site que tout le monde peut consulter.
+
+:::{.callout-note}
+## Avant de commencer
+Placez-vous dans `commandes-dbt/commandes/`, avec le chapitre 7 bis terminé. `uv run dbt build` doit passer sans avertissement.
+:::
+
+## Étape 1 : qu'est-ce qu'une bonne description ?
+
+Une description s'ajoute dans les fichiers YAML, là où vous écrivez déjà vos tests. Même si vos collègues ne les liront sans doute jamais, avec de la chance, l'agent IA à qui ils poseront la question, lui, les lira toutes, et il répondra avec ce que vous avez écrit. Autant que ce soit utile. 🙄
+
+| Colonne | Peu utile | Utile |
+|---|---|---|
+| `date_livraison` | Date de livraison | Vide tant que la commande n'est pas livrée |
+| `delai_promis_jours` | Délai promis en jours | Délai valable **le jour de la commande**, pas celui d'aujourd'hui |
+| `taux_retard_pct` | Taux de retard | Part des commandes **livrées** arrivées en retard. Les commandes en cours sont exclues |
+
+La colonne du milieu répète le nom. Celle de droite dit ce que le nom ne dit **pas** : l'unité, ce qui est exclu, ce que veut dire une valeur vide, par rapport à quoi on compare.
+
+### 🧠 À vous de réfléchir
+
+La colonne `quantite` existe depuis le premier chapitre. Que devrait dire sa description ? Avez-vous la réponse ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Il manque l'**unité** : des pièces, des cartons, des palettes ? Rien dans le projet ne le dit. Vous additionnez peut-être des cartons et des palettes depuis sept chapitres.
+
+On ne devine pas, on demande. Les achats répondent : en **unités**, jamais en palettes.
+
+Documenter sert aussi à ça : on découvre ce qu'on ne sait pas.
+:::
+
+## Étape 2 : trouver ce qui manque
+
+« Chaque modèle doit avoir une description » : beaucoup d'équipes ont cette règle, et personne ne la vérifie. dbt sait le faire à votre place. Il range les informations sur votre projet dans des tables, que l'on peut interroger en SQL. Activez-les à la fin de `dbt_project.yml` :
+
+```{.yaml}
+info_schema:
+  version: 1
+```
+
+Une règle sur le projet s'appelle un **check**. Elle s'écrit comme un test, en cherchant les **fautifs**, dans un dossier `checks/` :
+
+```sql
+-- checks/modeles_documentes.sql
+select name
+from {{ info_schema('models') }}
+where description = ''
+```
+
+```bash
+uv run dbt check
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+    Failed [  0.01s] check modeles_documentes
+[error] [CheckFailed (dbt1650)]: check 'modeles_documentes' failed with 2 violation(s)
+┌──────────────────────────┐
+│ name                     │
+╞══════════════════════════╡
+│ performance_fournisseurs │
+│ dim_fournisseurs         │
+└──────────────────────────┘
+```
+:::
+
+Deux modèles n'ont aucune description. Tant qu'il en manque, `dbt build` refuse aussi de démarrer.
+
+| | Porte sur | Exemple |
+|---|---|---|
+| **Test** | Les données | Pas de commande en double |
+| **Check** | Le projet | Chaque modèle a une description |
+
+## Étape 3 : décrire les marts
+
+On commence par les marts : ce sont les tables que les autres lisent. Dans `_marts.yml`, remplacez tout ce qui précède `unit_tests:` :
+
+```{.yaml}
+models:
+  - name: dim_fournisseurs
+    description: "Une ligne par fournisseur, dans son état actuel. Pour connaître un ancien délai, utiliser dim_fournisseurs_histo."
+    config:
+      meta:
+        owner: equipe-achats
+    columns:
+      - name: delai_promis_jours
+        description: "Délai promis aujourd'hui, en jours calendaires."
+
+  - name: dim_fournisseurs_histo
+    description: "Une ligne par version de chaque fournisseur, avec ses dates de validité."
+    config:
+      meta:
+        owner: equipe-achats
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [id_fournisseur, _valid_from]
+    columns:
+      - name: _valid_from
+        description: "Premier jour de validité, inclus."
+      - name: _valid_to
+        description: "Fin de validité, exclue. Vaut 9999-12-31 pour la version en cours."
+
+  - name: fct_commandes
+    description: "Une ligne par commande, avec son délai et son retard."
+    config:
+      meta:
+        owner: equipe-achats
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "date_livraison >= date_commande"
+    columns:
+      - name: id_commande
+        data_tests:
+          - unique
+          - not_null
+      - name: id_fournisseur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_fournisseurs')
+                field: id_fournisseur
+      - name: date_livraison
+        description: "Vide tant que la commande n'est pas livrée."
+      - name: quantite
+        description: "En unités, jamais en palettes."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 500
+      - name: delai_promis_jours
+        description: "Délai promis par le fournisseur le jour de la commande, en jours calendaires."
+        data_tests:
+          - not_null
+      - name: est_en_retard
+        description: "Vrai si le délai réel dépasse le délai promis. Livré pile au délai promis, on est à l'heure. Vide tant que la commande n'est pas livrée."
+
+  - name: performance_fournisseurs
+    description: "Une ligne par fournisseur. Répond à la question : qui livre en retard ?"
+    config:
+      meta:
+        owner: equipe-achats
+    columns:
+      - name: nb_commandes
+        description: "Toutes les commandes, livrées ou en cours."
+      - name: taux_livraison_pct
+        description: "Part des commandes déjà livrées, en %."
+      - name: taux_retard_pct
+        description: "Part des commandes livrées arrivées en retard, en %. Les commandes en cours sont exclues."
+```
+
+- On ne décrit pas **tout**. `nom_fournisseur` se passe d'explication, et une description inutile cache les autres.
+- `meta` contient ce que vous voulez. On y met ici le propriétaire, l'équipe à qui poser une question. Une **équipe**, pas une personne : les personnes changent de poste.
+
+```bash
+uv run dbt check
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+    Passed [  0.01s] check modeles_documentes
+Finished 'check' successfully for target 'dev' [345ms]
+```
+:::
+
+## Étape 4 : ne pas se répéter
+
+`id_fournisseur` apparaît dans presque tous les modèles. Recopier sa description partout, c'est la garantie qu'un jour elles se contredisent. On l'écrit **une fois**, dans un fichier Markdown :
+
+```{.markdown}
+{% docs id_fournisseur %}
+Code du référentiel achats, sous la forme `F01`.
+
+Les anciens codes sont remplacés dans `int_commandes_dedoublonnees`, grâce au seed
+`correspondance_fournisseurs`. Dans les marts, un code est donc toujours à jour.
+{% enddocs %}
+```
+
+Enregistrez-le sous `models/_docs.md`. On l'appelle ensuite par son nom, par exemple sous `fct_commandes` :
+
+```{.yaml}
+      - name: id_fournisseur
+        description: "{{ doc('id_fournisseur') }}"
+```
+
+Ajoutez cette ligne partout où `id_fournisseur` est déjà déclaré.
+
+### 🧠 À vous de jouer
+
+Décrivez les **sources**, dans `_sources.yml`. C'est là que votre documentation est la plus précieuse : personne d'autre ne sait d'où vient le fichier. Pensez aux questions du chapitre 6.
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+```{.yaml}
+sources:
+  - name: raw            # le schéma où le script a chargé les tables
+    description: "Fichiers mensuels du service achats, chargés sans modification par scripts/load_data.py."
+    tables:
+      - name: commandes
+        description: "Delta mensuel : les nouvelles commandes, et les anciennes qui ont changé. Une commande peut donc apparaître plusieurs fois."
+        columns:
+          - name: _loaded_at
+            description: "Date et heure de réception de la ligne."
+      - name: fournisseurs
+        description: "Stock mensuel : la liste complète, arrêtée au 1er du mois. Toutes les photos sont conservées."
+        config:
+          loaded_at_field: "cast(_as_of_date as timestamptz)"
+          freshness:
+            warn_after: {count: 35, period: day}
+        columns:
+          - name: _as_of_date
+            description: "Date à laquelle la liste était vraie. À ne pas confondre avec _loaded_at."
+```
+
+*Delta* ou *stock*, arrêté à quelle date, conservé ou non : en trois phrases, on évite à un collègue les erreurs des chapitres 6 et 7.
+:::
+
+## Étape 5 : le site de documentation
+
+```bash
+uv run dbt docs generate
+uv run dbt docs serve --no-open
+```
+
+La première commande fabrique un site dans `target/`, la seconde l'affiche à l'adresse `http://127.0.0.1:8580`. Dans VSCode, ouvrez l'onglet **Ports**, à côté du terminal, et cliquez sur l'adresse du port 8580. `Ctrl + C` arrête le serveur.
+
+Cherchez `fct_commandes`, puis regardez :
+
+- vos descriptions, à côté du type de chaque colonne ;
+- le **lignage** : le graphe des modèles, celui que vous dessiniez à la main au chapitre 2 ;
+- le SQL, et les tests qui protègent le modèle.
+
+:::{.callout-note}
+## Le site reste vide ou charge sans fin ?
+Votre navigateur télécharge un petit DuckDB pour lire la documentation, depuis `cdn.jsdelivr.net` et `extensions.duckdb.org`. Il lui faut donc un accès à internet. Dans une entreprise qui filtre les sites, ces deux adresses peuvent être bloquées.
+:::
+
+Vous n'avez rien écrit en double : tout vient du projet. Quand le code change, on relance la commande et le site est à jour.
+
+:::{.callout-warning}
+## Avant de publier le site
+On peut l'héberger comme n'importe quel site statique. Mais `target/` contient aussi votre SQL et les noms de toutes vos tables. `uv run dbt docs generate --output-dir site` crée une copie du site seul, sans le reste. Même ainsi, vérifiez que vos descriptions ne contiennent rien de confidentiel.
+:::
+
+## Étape 6 : qui utilise cette table ?
+
+Vous voulez renommer `taux_retard_pct`. Quel tableau de bord allez-vous casser ? dbt connaît les modèles, pas ce qui vient après. On le lui dit avec une **exposition** :
+
+```yaml
+# models/marts/_exposures.yml
+exposures:
+  - name: tableau_de_bord_achats
+    label: "Tableau de bord des achats"
+    type: dashboard
+    description: "Suivi mensuel des retards, présenté au comité fournisseurs."
+    url: https://exemple.fr/tableau-de-bord-achats
+    owner:
+      name: Service achats
+      email: achats@exemple.fr
+    depends_on:
+      - ref('performance_fournisseurs')
+```
+
+Le tableau de bord fait maintenant partie du graphe du projet. On peut lister tout ce dont il a besoin :
+
+```bash
+uv run dbt ls -s +exposure:tableau_de_bord_achats --resource-type model
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+commandes.marts.dim_fournisseurs
+commandes.marts.dim_fournisseurs_histo
+commandes.marts.fct_commandes
+commandes.intermediate.int_commandes_dedoublonnees
+commandes.marts.performance_fournisseurs
+commandes.staging.stg_commandes
+commandes.staging.stg_fournisseurs
+```
+:::
+
+Avant une modification, on sait qui prévenir. Et si `dbt build` échoue un matin, on sait quel tableau est concerné.
+
+## Étape 7 : la documentation dans la base
+
+Tout le monde n'ira pas sur le site. Un analyste qui ouvre la table dans son outil doit voir les descriptions **là où il est**. L'option `persist_docs` les copie dans la base à chaque construction :
+
+```yaml
+# dbt_project.yml
+name: commandes
+version: "1.0.0"
+profile: commandes
+
+models:
+  commandes:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  commandes:
+    +schema: referentiel
+
+info_schema:
+  version: 1
+```
+
+```bash
+uv run dbt build
+uv run dbt show --inline "select column_name, comment from duckdb_columns() where table_name = 'performance_fournisseurs' and comment is not null"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌────────────────────┬───────────────────────────────────────────────────────────────────────────────────────────┐
+│ column_name        ┆ comment                                                                                   │
+╞════════════════════╪═══════════════════════════════════════════════════════════════════════════════════════════╡
+│ nb_commandes       ┆ Toutes les commandes, livrées ou en cours.                                                │
+│ taux_livraison_pct ┆ Part des commandes déjà livrées, en %.                                                    │
+│ taux_retard_pct    ┆ Part des commandes livrées arrivées en retard, en %. Les commandes en cours sont exclues. │
+└────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────┘
+```
+:::
+
+Sur BigQuery, les descriptions s'affichent directement dans la console, à côté du nom des colonnes.
+
+## Étape 8 : introduire la règle dans une équipe
+
+### 🧠 À vous de réfléchir
+
+Vous rejoignez une équipe qui a 400 modèles, dont 300 sans description. Vous ajoutez votre check. Que se passe-t-il au prochain `dbt build` ? Comment vous y prenez-vous ?
+
+![Spoiler : pas comme ça.](img/james-mcavoy-chris-pratt.gif){fig-align="center" width="450"}
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Le check échoue et **bloque tout** : plus rien ne se construit, à cause de descriptions manquantes. La règle sera supprimée avant midi.
+
+Mieux vaut avancer par étapes :
+
+1. Commencer en **avertissement**, pour que chacun voie ce qui manque :
+
+   ```{.yaml}
+   # checks/_checks.yml
+   checks:
+     - name: modeles_documentes
+       description: "Chaque modèle doit avoir une description."
+       config:
+         severity: warn
+   ```
+
+2. Ne l'exiger d'abord que pour les **marts**, les seules tables lues par les autres équipes.
+3. Passer en erreur quand il n'y a plus rien à corriger.
+
+Et ne demandez pas de « tout documenter en deux semaines » : vous obtiendriez 300 fois « Table des commandes ». Une description par modèle que l'on touche, c'est plus lent et bien plus utile.
+:::
+
+:::{.callout-important}
+## À retenir
+- Une bonne description dit ce que le nom ne dit **pas** : unité, exclusions, valeurs vides, point de comparaison.
+- Elle s'écrit dans le YAML, à côté du code, et se met à jour avec lui.
+- Un texte utilisé plusieurs fois va dans un bloc `docs`.
+- On décrit en priorité les **sources** et les **marts**.
+- Une **exposition** dit qui utilise vos tables.
+- `dbt docs generate` fabrique le site, `persist_docs` copie les descriptions dans la base.
+- Un **check** vérifie une règle d'équipe. On commence par un avertissement.
+:::
