@@ -88,6 +88,8 @@ website:
             href: 06-dbt/05-seeds-macros.qmd
           - text: "Modèles incrémentaux"
             href: 06-dbt/06-incremental.qmd
+          - text: "Snapshots"
+            href: 06-dbt/07-snapshots.qmd
       - section: "Cloud"
         href: 07-Cloud/index.qmd
         contents:

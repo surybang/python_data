@@ -1,0 +1,441 @@
+---
+title: "Garder l'historique : les snapshots"
+format:
+  html: default
+  revealjs:
+    output-file: 07-snapshots-slides.html
+    embed-resources: true
+    scrollable: true
+format-links:
+  - format: revealjs
+    text: "Voir les slides"
+    icon: file-slides
+---
+
+:::{.callout-tip}
+Ce chapitre se suit dans un **terminal**. Ouvrez un service VSCode sur SSP Cloud, puis un terminal (menu *Terminal* → *New Terminal*) 👇
+
+[![Open In SSP Cloud](https://img.shields.io/badge/SSPCloud-Lancer%20VSCode-blue?logo=visualstudiocode)](https://datalab.sspcloud.fr/launcher/ide/vscode-python?autoLaunch=true)
+:::
+
+Les chiffres de septembre sont envoyés, discutés, archivés. Début décembre, vous chargez le fichier de novembre, et le taux de retard de BoisPlus **pour septembre** a changé. Personne n'a pourtant touché aux commandes de septembre. Ce chapitre explique pourquoi, et comment garder la mémoire d'une information qui change.
+
+:::{.callout-note}
+## Avant de commencer
+Placez-vous dans `commandes-dbt/commandes/`, avec septembre et octobre chargés. `uv run dbt build` doit passer, avec un seul avertissement : la commande 75.
+:::
+
+## Étape 1 : le passé qui bouge
+
+Avant de charger novembre, notez les retards de BoisPlus, mois par mois :
+
+```bash
+uv run dbt show --inline "select date_trunc('month', date_commande) as mois, count(est_en_retard) as nb_livrees, count_if(est_en_retard) as nb_retards from {{ ref('fct_commandes') }} where id_fournisseur = 'F02' group by mois order by mois"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌─────────────────────┬────────────┬────────────┐
+│ mois                ┆ nb_livrees ┆ nb_retards │
+╞═════════════════════╪════════════╪════════════╡
+│ 2026-09-01T00:00:00 ┆ 36         ┆ 14         │
+│ 2026-10-01T00:00:00 ┆ 30         ┆ 17         │
+└─────────────────────┴────────────┴────────────┘
+```
+:::
+
+Chargez novembre et relancez la **même** requête :
+
+```bash
+uv run python ../scripts/load_data.py novembre
+uv run dbt build
+uv run dbt show --inline "select date_trunc('month', date_commande) as mois, count(est_en_retard) as nb_livrees, count_if(est_en_retard) as nb_retards from {{ ref('fct_commandes') }} where id_fournisseur = 'F02' group by mois order by mois"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌─────────────────────┬────────────┬────────────┐
+│ mois                ┆ nb_livrees ┆ nb_retards │
+╞═════════════════════╪════════════╪════════════╡
+│ 2026-09-01T00:00:00 ┆ 36         ┆ 8          │
+│ 2026-10-01T00:00:00 ┆ 39         ┆ 6          │
+│ 2026-11-01T00:00:00 ┆ 35         ┆ 15         │
+└─────────────────────┴────────────┴────────────┘
+```
+:::
+
+### 🧠 À vous de réfléchir
+
+Les retards de septembre et d'octobre ont fondu.
+
+1. Comparez [`octobre/fournisseurs.csv`](https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/octobre/fournisseurs.csv) et [`novembre/fournisseurs.csv`](https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/novembre/fournisseurs.csv). Qu'est-ce qui a changé ?
+2. Pourquoi cela modifie-t-il des commandes déjà livrées ?
+3. L'ancienne valeur est-elle encore quelque part dans la base ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+1. BoisPlus a renégocié son contrat : le délai promis passe de **5 à 8 jours** au 1er novembre.
+2. `fct_commandes` est recalculée en entier, et elle compare **toutes** les commandes au délai d'aujourd'hui. Une commande de septembre livrée en 7 jours était en retard. Elle ne l'est plus.
+3. Non. Les fournisseurs sont un **stock** que le script remplace à chaque chargement. La base ne sait plus que BoisPlus promettait 5 jours.
+:::
+
+:::{.callout-note}
+## Une bonne nouvelle au passage
+L'avertissement sur la commande 75 a disparu. Les achats ont répondu : elle avait été passée le 8 septembre, pas le 12. La correction est arrivée dans le fichier de novembre, et le modèle incrémental a mis la ligne à jour tout seul.
+
+Le problème est réglé, donc le test redevient **bloquant**. Dans `_marts.yml`, retirez les deux lignes `config:` et `severity: warn` sous `dbt_utils.expression_is_true`.
+:::
+
+## Étape 2 : une ligne par version
+
+Il ne faut pas remplacer l'ancien délai, mais le garder à côté du nouveau, avec ses **dates de validité** :
+
+| id_fournisseur | delai_promis_jours | valide_du | valide_au |
+|---|---|---|---|
+| F02 | 5 | 2026-09-01 | 2026-11-01 |
+| F02 | 8 | 2026-11-01 | *en cours* |
+
+Cette façon de faire a un nom : **SCD type 2**, pour *slowly changing dimension*, une dimension qui change lentement.
+
+| | Quand une valeur change | On peut retrouver le passé ? |
+|---|---|---|
+| **SCD type 1** | On remplace | Non |
+| **SCD type 2** | On ferme l'ancienne ligne et on en ajoute une | Oui |
+
+Le type 1, c'est ce que nous faisions jusqu'ici, et il convient souvent. Si BoisPlus corrige une faute dans son nom, personne n'a besoin de l'ancienne orthographe.
+
+## Étape 3 : dater le stock
+
+Pour écrire « valable à partir du 1er novembre », encore faut-il connaître cette date. `_loaded_at` ne convient pas : elle dit quand **nous** avons chargé le fichier. Il nous faut la date à laquelle la liste était **vraie**. Comme beaucoup de sources, les achats l'annoncent avec le fichier : la liste de chaque mois est arrêtée au 1er.
+
+Dans `scripts/load_data.py`, ajoutez ce dictionnaire sous la ligne `mois = ...` :
+
+```{.python}
+# La date à laquelle la liste des fournisseurs était vraie
+DATES = {"septembre": "2026-09-01", "octobre": "2026-10-01", "novembre": "2026-11-01"}
+```
+
+Puis remplacez le bloc des fournisseurs :
+
+```{.python}
+# Les fournisseurs : on remplace la liste par la plus récente
+connexion.execute(f"""
+    CREATE OR REPLACE TABLE raw.fournisseurs AS
+    SELECT *, DATE '{DATES[mois]}' AS _as_of_date
+    FROM read_csv('{URL}/{mois}/fournisseurs.csv', all_varchar = true)
+""")
+```
+
+```sql
+-- models/staging/stg_fournisseurs.sql
+select id_fournisseur
+     , nom as nom_fournisseur
+     , cast(delai_promis_jours as integer) as delai_promis_jours
+     , _as_of_date
+from {{ source('raw', 'fournisseurs') }}
+```
+
+## Étape 4 : écrire le snapshot
+
+Un **snapshot** est une table que dbt complète à chaque lancement : il compare la source à ce qu'il a déjà, et ajoute une ligne quand quelque chose a changé. Il ne contient pas de SQL, seulement une configuration. Créez le dossier `snapshots/` à côté de `models/` :
+
+```yaml
+# snapshots/snap_fournisseurs.yml
+snapshots:
+  - name: snap_fournisseurs
+    description: "Une ligne par version de chaque fournisseur, avec ses dates de validité."
+    relation: ref('stg_fournisseurs')
+    config:
+      unique_key: id_fournisseur
+      strategy: check
+      check_cols: [nom_fournisseur, delai_promis_jours]
+      updated_at: _as_of_date
+```
+
+| Ligne | Signification |
+|---|---|
+| `relation` | Ce que l'on surveille |
+| `unique_key` | Ce qui identifie un fournisseur d'un lancement à l'autre |
+| `strategy: check` | On compare les valeurs des colonnes |
+| `check_cols` | Les colonnes à comparer. `_as_of_date` n'y est pas : elle change tous les mois |
+| `updated_at` | La date à utiliser pour ouvrir et fermer les versions |
+
+Donnez-lui son schéma, à la fin de `dbt_project.yml` :
+
+```{.yaml}
+snapshots:
+  commandes:
+    +schema: snapshots
+```
+
+:::{.callout-note collapse="true"}
+## L'autre stratégie : `timestamp`
+Si la source fournit une vraie date de modification **par ligne**, comme `modifie_le`, préférez `strategy: timestamp`. dbt n'a plus besoin de comparer les colonnes une à une : il regarde si la date a avancé. Notre `_as_of_date` ne convient pas, car elle concerne toute la liste, même les lignes qui n'ont pas bougé.
+:::
+
+## Étape 5 : rejouer l'histoire
+
+### 🧠 À vous de réfléchir
+
+Si vous lancez le snapshot maintenant, verra-t-il l'ancien délai de BoisPlus ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Non. Un snapshot ne voit que ce qui est dans la source **au moment où il tourne**, et les 5 jours ont été effacés au chargement de novembre. Il ne retrouve pas le passé, il l'enregistre à partir d'aujourd'hui.
+
+C'est pour cela qu'on le met en place **avant** d'en avoir besoin.
+:::
+
+Nous avons une chance : les fichiers de septembre et d'octobre existent toujours. On peut donc rejouer l'histoire, en lançant le snapshot après **chaque** chargement :
+
+```bash
+rm commandes.duckdb
+uv run python ../scripts/load_data.py septembre
+uv run dbt build -s +snap_fournisseurs
+uv run python ../scripts/load_data.py octobre
+uv run dbt build -s +snap_fournisseurs
+uv run python ../scripts/load_data.py novembre
+uv run dbt build -s +snap_fournisseurs
+```
+
+```bash
+uv run dbt show --limit 10 --inline "select id_fournisseur, delai_promis_jours, dbt_valid_from, dbt_valid_to from {{ ref('snap_fournisseurs') }} order by id_fournisseur, dbt_valid_from"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌────────────────┬────────────────────┬────────────────┬──────────────┐
+│ id_fournisseur ┆ delai_promis_jours ┆ dbt_valid_from ┆ dbt_valid_to │
+╞════════════════╪════════════════════╪════════════════╪══════════════╡
+│ F01            ┆ 3                  ┆ 2026-09-01     ┆              │
+│ F02            ┆ 5                  ┆ 2026-09-01     ┆ 2026-11-01   │
+│ F02            ┆ 8                  ┆ 2026-11-01     ┆              │
+│ F03            ┆ 7                  ┆ 2026-09-01     ┆              │
+│ F04            ┆ 4                  ┆ 2026-09-01     ┆              │
+│ F05            ┆ 6                  ┆ 2026-09-01     ┆              │
+└────────────────┴────────────────────┴────────────────┴──────────────┘
+```
+:::
+
+Six lignes pour cinq fournisseurs : BoisPlus en a deux. `dbt_valid_from` et `dbt_valid_to` sont ajoutées par dbt. Une version encore valable a un `dbt_valid_to` vide.
+
+:::{.callout-warning}
+## La première chose que vous ne pouvez plus supprimer
+Au chapitre précédent, on supprimait la base sans hésiter : tout se reconstruisait. Avec un snapshot, ce n'est vrai que si **tous** les anciens fichiers sont conservés. Sinon, l'historique n'existe que dans cette table. En production, on la met dans un schéma à part, avec des droits restreints et une sauvegarde. Même `--full-refresh` n'y touche pas.
+:::
+
+## Étape 6 : utiliser la bonne version
+
+On ne lit pas un snapshot directement dans un tableau. On en fait une dimension propre, avec des noms clairs :
+
+```sql
+-- models/marts/dim_fournisseurs_historique.sql
+select id_fournisseur
+     , nom_fournisseur
+     , delai_promis_jours
+     , dbt_valid_from as valide_du
+     , coalesce(dbt_valid_to, cast('9999-12-31' as date)) as valide_au
+     , dbt_valid_to is null as est_actuel
+from {{ ref('snap_fournisseurs') }}
+```
+
+Remplacer la date vide par une date très lointaine simplifie les comparaisons. `dim_fournisseurs` ne change pas : elle décrit toujours les fournisseurs **d'aujourd'hui**.
+
+Dans `fct_commandes`, chaque commande doit maintenant trouver le délai valable **le jour où elle a été passée** :
+
+```sql
+-- models/marts/fct_commandes.sql
+with commandes as (
+
+    select * from {{ ref('int_commandes_dedoublonnees') }}
+
+)
+
+, fournisseurs as (
+
+    select * from {{ ref('dim_fournisseurs_historique') }}
+
+)
+
+, jointure as (
+
+    select commandes.id_commande
+         , commandes.id_fournisseur
+         , commandes.date_commande
+         , commandes.date_livraison
+         , commandes.quantite
+         , fournisseurs.delai_promis_jours
+         , commandes.date_livraison - commandes.date_commande as delai_reel_jours
+    from commandes
+    left join fournisseurs
+        on commandes.id_fournisseur = fournisseurs.id_fournisseur
+        and commandes.date_commande >= fournisseurs.valide_du
+        and commandes.date_commande < fournisseurs.valide_au
+
+)
+
+, final as (
+
+    select *
+         , delai_reel_jours > delai_promis_jours as est_en_retard
+    from jointure
+
+)
+
+select * from final
+```
+
+Le modèle a changé, ses tests aussi. Le test unitaire doit fournir l'historique, et il gagne un cas : une commande passée **le jour** du changement.
+
+```yaml
+# models/marts/_marts.yml
+models:
+  - name: dim_fournisseurs_historique
+    description: "Une ligne par version de chaque fournisseur, avec ses dates de validité."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [id_fournisseur, valide_du]
+
+  - name: fct_commandes
+    description: "Une ligne par commande, avec son délai et son retard."
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "date_livraison >= date_commande"
+    columns:
+      - name: id_commande
+        data_tests:
+          - unique
+          - not_null
+      - name: id_fournisseur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_fournisseurs')
+                field: id_fournisseur
+      - name: delai_promis_jours
+        description: "Délai promis par le fournisseur le jour de la commande."
+        data_tests:
+          - not_null
+      - name: quantite
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 500
+
+unit_tests:
+  - name: test_calcul_du_retard
+    description: "Le retard se calcule avec le délai valable le jour de la commande."
+    model: fct_commandes
+    given:
+      - input: ref('int_commandes_dedoublonnees')
+        rows:
+          - {id_commande: 1, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: 2026-09-04}
+          - {id_commande: 2, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: 2026-09-05}
+          - {id_commande: 3, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: null}
+          - {id_commande: 4, id_fournisseur: F01, date_commande: 2026-10-01, date_livraison: 2026-10-07}
+      - input: ref('dim_fournisseurs_historique')
+        rows:
+          - {id_fournisseur: F01, delai_promis_jours: 3, valide_du: 2026-09-01, valide_au: 2026-10-01}
+          - {id_fournisseur: F01, delai_promis_jours: 6, valide_du: 2026-10-01, valide_au: 9999-12-31}
+    expect:
+      rows:
+        - {id_commande: 1, est_en_retard: false}
+        - {id_commande: 2, est_en_retard: true}
+        - {id_commande: 3, est_en_retard: null}
+        - {id_commande: 4, est_en_retard: false}
+```
+
+```bash
+uv run dbt build
+uv run dbt show --inline "select date_trunc('month', date_commande) as mois, count(est_en_retard) as nb_livrees, count_if(est_en_retard) as nb_retards from {{ ref('fct_commandes') }} where id_fournisseur = 'F02' group by mois order by mois"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌─────────────────────┬────────────┬────────────┐
+│ mois                ┆ nb_livrees ┆ nb_retards │
+╞═════════════════════╪════════════╪════════════╡
+│ 2026-09-01T00:00:00 ┆ 36         ┆ 14         │
+│ 2026-10-01T00:00:00 ┆ 39         ┆ 24         │
+│ 2026-11-01T00:00:00 ┆ 35         ┆ 15         │
+└─────────────────────┴────────────┴────────────┘
+```
+:::
+
+Septembre et octobre sont jugés sur 5 jours, novembre sur 8.
+
+### 🧠 À vous de réfléchir
+
+1. Dans la première requête du chapitre, octobre comptait moins de livraisons qu'ici. Est-ce une erreur ?
+2. Un collègue trouve la jointure trop longue et propose `date_commande between valide_du and valide_au`. Que se passe-t-il pour une commande passée le 1er novembre chez BoisPlus ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+1. Non. Des commandes d'octobre ont été **livrées en novembre** : elles n'étaient pas encore comptées. Une donnée qui se complète, c'est normal. Une règle qui change après coup, non.
+
+2. `between` inclut les **deux** bornes. Le 1er novembre appartient alors aux deux versions, et la commande 407 sortirait deux fois, avec 5 puis 8 jours. Le test unitaire l'attrape **avant** que la table soit construite, grâce au cas de la commande 4 :
+
+```
+    Failed unit_test dev_fho_marts_dbt_test__audit.test_calcul_du_retard (models/marts/_marts.yml:39:11) [22 of 29 in 0.01s]
+```
+
+Sans lui, le test `unique` sur `id_commande` aurait pris le relais, une fois la table construite. La règle à retenir pour toutes les périodes : on **inclut** le début, on **exclut** la fin.
+:::
+
+## Étape 7 : faut-il historiser partout ?
+
+Non. Chaque historique ajoute une jointure plus difficile et une table à protéger. Une question suffit : **si cette valeur change, les chiffres du passé doivent-ils changer aussi ?**
+
+### 🧠 À vous de réfléchir
+
+Type 1 ou type 2 ?
+
+1. Le nom d'un fournisseur, corrigé après une faute de frappe.
+2. Le prix d'achat d'un produit.
+3. La région d'un magasin, après un redécoupage.
+4. L'adresse e-mail d'un contact.
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+1. **Type 1.** On veut la bonne orthographe partout, passé compris.
+2. **Type 2.** La marge de septembre se calcule avec le prix de septembre.
+3. **Ça dépend**, et c'est au métier de le dire. Pour comparer les régions d'une année à l'autre, on veut parfois le découpage d'époque, parfois l'actuel. Le type 2 permet les deux.
+4. **Type 1.** Personne n'analyse l'ancienne adresse. Et garder des données personnelles sans raison pose un problème de RGPD.
+:::
+
+:::{.callout-note collapse="true"}
+## Partie avancée, dépliez si vous êtes à l'aise
+
+**Ce qu'un snapshot ne voit pas.** Si une valeur change deux fois entre deux lancements, la première est perdue. On le lance donc au moins aussi souvent que la source change.
+
+**Les suppressions.** Par défaut, un fournisseur qui disparaît de la liste reste « en cours » pour toujours. L'option `hard_deletes: invalidate` ferme sa dernière version.
+
+**Se passer de snapshot.** Si le script **ajoutait** chaque liste de fournisseurs avec sa date au lieu de la remplacer, tout l'historique serait dans `raw`. On pourrait reconstruire les versions en SQL, et les recalculer en cas d'erreur. C'est plus de travail, mais plus rien d'unique dans la base.
+
+Source : [Snapshots](https://docs.getdbt.com/docs/build/snapshots), documentation dbt.
+:::
+
+:::{.callout-important}
+## À retenir
+- Une table recalculée avec les valeurs d'aujourd'hui **réécrit le passé**.
+- **SCD type 1** : on remplace. **SCD type 2** : une ligne par version, avec ses dates de validité.
+- Un snapshot n'enregistre que ce qu'il voit : on l'installe avant d'en avoir besoin.
+- On joint sur la clé **et** sur la période : début inclus, fin exclue.
+- Un snapshot ne se reconstruit pas tout seul : on le protège.
+- On historise seulement si le changement ne doit pas modifier les chiffres du passé.
+:::
