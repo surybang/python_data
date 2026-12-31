@@ -140,7 +140,9 @@ uv run python ../scripts/load_data.py septembre
 
 :::{.callout-tip}
 ## Supprimer la base, vraiment ?
-Oui, et c'est un bon test. Les données sont dans les fichiers CSV, les calculs sont dans git : tout se reconstruit en deux commandes. Si l'idée de supprimer votre base vous inquiète, c'est que quelque chose n'existe **que** dedans. Cela vaut pour votre base de développement, jamais pour une base partagée.
+Oui, et c'est un bon test. Les données sont dans les fichiers CSV, les calculs sont dans git : tout se reconstruit en deux commandes. C'est vrai aussi en production : ce que dbt calcule doit toujours pouvoir être reconstruit. Si l'idée de supprimer votre base vous inquiète, c'est que quelque chose n'existe **que** dedans : trouvez quoi, et mettez-le à l'abri. 🕵️‍♀️
+
+Sur une base partagée, on ne la supprime pas pour autant : d'autres personnes s'en servent pendant ce temps.
 :::
 
 ## Étape 2 : préparer les colonnes techniques
@@ -224,7 +226,7 @@ with commandes as (
 select * from final
 ```
 
-Le bloc `config` placé dans le fichier l'emporte sur `dbt_project.yml`, qui prévoyait une vue. Le reste tient en quatre éléments :
+Le bloc `config` placé dans le fichier l'emporte sur `dbt_project.yml`, qui prévoyait une vue (on dit qu'on fait un *override* de la config). Le reste tient en quatre éléments :
 
 | Élément | Signification |
 |---|---|
@@ -317,7 +319,7 @@ uv run dbt show --inline "select _dbt_updated_at, count(*) as nb_lignes from {{ 
 ```
 :::
 
-170 lignes viennent du premier lancement et n'ont pas été recalculées. Les 230 autres viennent du second. Le jour où un chiffre paraît étrange, c'est par là qu'on commence.
+170 lignes viennent du premier lancement et n'ont pas été recalculées. Les 230 autres viennent du second. Le jour où un chiffre paraît étrange, c'est par là qu'on commence. 🔎
 
 :::{.callout-warning}
 ## Ne filtrez pas sur `_dbt_updated_at`
