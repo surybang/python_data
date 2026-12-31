@@ -85,9 +85,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-24f7ec66e63b8f966ddd8a420b328a8e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-49e0b64e03b7f58307c257be05e1f7a8.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-24f7ec66e63b8f966ddd8a420b328a8e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-9c877e827a7ee4c9d6bcff7565ffa54a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-d17f80daffbb50a2b07b9b76ebf04340.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-9c877e827a7ee4c9d6bcff7565ffa54a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -917,7 +917,7 @@ Tip
 </div>
 <div id="callout-7" class="callout-7-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Si la source fournit une vraie date de modification <strong>par ligne</strong>, comme <code>modifie_le</code>, préférez <code>strategy: timestamp</code>. dbt n’a plus besoin de comparer les colonnes une à une : il regarde si la date a avancé. Notre <code>_as_of_date</code> ne convient pas, car elle concerne toute la liste, même les lignes qui n’ont pas bougé.</p>
+<p>Si la source fournit une vraie date de modification <strong>par ligne</strong>, comme <code>updated_at</code>, préférez <code>strategy: timestamp</code>. dbt n’a plus besoin de comparer les colonnes une à une : il regarde si la date a avancé. Notre <code>_as_of_date</code> ne convient pas, car elle concerne toute la liste, même les lignes qui n’ont pas bougé.</p>
 </div>
 </div>
 </div>
@@ -985,11 +985,12 @@ Tip
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>La première chose que vous ne pouvez plus supprimer
+<span class="screen-reader-only">Warning</span>Un snapshot ne se reconstruit pas comme le reste
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Au chapitre précédent, on supprimait la base sans hésiter : tout se reconstruisait. Avec un snapshot, ce n’est vrai que si <strong>tous</strong> les anciens fichiers sont conservés. Sinon, l’historique n’existe que dans cette table. En production, on la met dans un schéma à part, avec des droits restreints et une sauvegarde. Même <code>--full-refresh</code> n’y touche pas.</p>
+<p>Au chapitre précédent, on supprimait la base sans hésiter : un <code>dbt build</code> suffisait à tout recalculer. Pas ici : il faut rejouer <strong>chaque</strong> fichier, dans l’ordre, comme on vient de le faire. C’est possible parce qu’on a gardé tous les fichiers. C’est justement le rôle d’un <strong>data lake</strong> : conserver tout ce qu’on a reçu, tel qu’on l’a reçu.</p>
+<p>Si la source est une table que quelqu’un d’autre écrase, sans copie nulle part, l’historique n’existe que dans le snapshot. Dans ce cas, on le protège : schéma à part, droits restreints, sauvegarde. Même <code>--full-refresh</code> n’y touche pas.</p>
 </div>
 </div>
 </section>
@@ -1226,7 +1227,7 @@ Tip
 <li><strong>SCD type 1</strong> : on remplace. <strong>SCD type 2</strong> : une ligne par version, avec ses dates de validité.</li>
 <li>Un snapshot n’enregistre que ce qu’il voit : on l’installe avant d’en avoir besoin.</li>
 <li>On joint sur la clé <strong>et</strong> sur la période : début inclus, fin exclue.</li>
-<li>Un snapshot ne se reconstruit pas tout seul : on le protège.</li>
+<li>Un snapshot ne se recrée pas avec un simple <code>dbt build</code> : on garde les fichiers d’origine, ou on le protège.</li>
 <li>On historise seulement si le changement ne doit pas modifier les chiffres du passé.</li>
 </ul>
 </div>
