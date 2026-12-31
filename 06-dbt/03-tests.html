@@ -85,9 +85,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9c877e827a7ee4c9d6bcff7565ffa54a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-d17f80daffbb50a2b07b9b76ebf04340.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-9c877e827a7ee4c9d6bcff7565ffa54a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-2ff59329e8a3066413da906e7efc7ac6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-b24e927512724293c4dd0b5f2ee3b708.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-2ff59329e8a3066413da906e7efc7ac6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -843,9 +843,9 @@ Summary: 9 total | 6 success | 1 error | 2 skipped</code></pre>
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-1">🧠 À vous de réfléchir</h3>
 <p>Trois collègues proposent chacun leur solution :</p>
 <ul>
-<li><strong>Alice</strong> : « On retire le test, ce n’est que deux commandes. »</li>
-<li><strong>Bilal</strong> : « On ajoute <code>select distinct</code> dans <code>stg_commandes</code>. »</li>
-<li><strong>Chloé</strong> : « On ne garde qu’une ligne par commande, la plus complète. »</li>
+<li><strong>A</strong> : « On retire le test, ce n’est que deux commandes. »</li>
+<li><strong>B</strong> : « On ajoute <code>select distinct</code> dans <code>stg_commandes</code>. »</li>
+<li><strong>C</strong> : « On ne garde qu’une ligne par commande, la plus complète. »</li>
 </ul>
 <p>Regardez bien les deux commandes concernées. Qui a raison ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -860,12 +860,12 @@ Summary: 9 total | 6 success | 1 error | 2 skipped</code></pre>
 </div>
 <div id="callout-7" class="callout-7-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p><strong>Chloé.</strong> Les deux cas sont différents :</p>
+<p><strong>C.</strong> Les deux cas sont différents :</p>
 <ul>
 <li>la commande 50 est présente deux fois <strong>à l’identique</strong> : <code>distinct</code> suffirait ;</li>
 <li>la commande 88 est présente en <strong>deux versions</strong> : la première sans date de livraison, la seconde une fois livrée. Les lignes sont différentes, <code>distinct</code> les garderait toutes les deux.</li>
 </ul>
-<p>Alice, elle, a coupé l’alarme parce qu’elle sonnait.</p>
+<p>A, elle, a coupé l’alarme parce qu’elle sonnait.</p>
 <p>Le test a surtout révélé une erreur dans notre raisonnement. On croyait que le grain de <code>stg_commandes</code> était « une ligne par commande ». C’est en réalité « une ligne par <strong>version reçue</strong> d’une commande ».</p>
 </div>
 </div>
@@ -1035,7 +1035,7 @@ Summary: 12 total | 10 success | 1 error | 1 skipped</code></pre>
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><code>warn</code> n’est pas une poubelle
+<span class="screen-reader-only">Warning</span><code>warn</code> n’est pas là que pour faire jolie dans votre terminal
 </div>
 </div>
 <div class="callout-body-container callout-body">

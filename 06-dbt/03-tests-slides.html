@@ -1415,9 +1415,9 @@ Summary: 9 total | 6 success | 1 error | 2 skipped</code></pre>
 <h3 id="à-vous-de-réfléchir-1">🧠 À vous de réfléchir</h3>
 <p>Trois collègues proposent chacun leur solution :</p>
 <ul>
-<li><strong>Alice</strong> : « On retire le test, ce n’est que deux commandes. »</li>
-<li><strong>Bilal</strong> : « On ajoute <code>select distinct</code> dans <code>stg_commandes</code>. »</li>
-<li><strong>Chloé</strong> : « On ne garde qu’une ligne par commande, la plus complète. »</li>
+<li><strong>A</strong> : « On retire le test, ce n’est que deux commandes. »</li>
+<li><strong>B</strong> : « On ajoute <code>select distinct</code> dans <code>stg_commandes</code>. »</li>
+<li><strong>C</strong> : « On ne garde qu’une ligne par commande, la plus complète. »</li>
 </ul>
 <p>Regardez bien les deux commandes concernées. Qui a raison ?</p>
 <div class="callout callout-tip callout-titled callout-style-default">
@@ -1429,12 +1429,12 @@ Summary: 9 total | 6 success | 1 error | 2 skipped</code></pre>
 <p><strong>💡 Voir la solution</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Chloé.</strong> Les deux cas sont différents :</p>
+<p><strong>C.</strong> Les deux cas sont différents :</p>
 <ul>
 <li>la commande 50 est présente deux fois <strong>à l’identique</strong> : <code>distinct</code> suffirait ;</li>
 <li>la commande 88 est présente en <strong>deux versions</strong> : la première sans date de livraison, la seconde une fois livrée. Les lignes sont différentes, <code>distinct</code> les garderait toutes les deux.</li>
 </ul>
-<p>Alice, elle, a coupé l’alarme parce qu’elle sonnait.</p>
+<p>A, elle, a coupé l’alarme parce qu’elle sonnait.</p>
 <p>Le test a surtout révélé une erreur dans notre raisonnement. On croyait que le grain de <code>stg_commandes</code> était « une ligne par commande ». C’est en réalité « une ligne par <strong>version reçue</strong> d’une commande ».</p>
 </div>
 </div>
@@ -1587,7 +1587,7 @@ Summary: 12 total | 10 success | 1 error | 1 skipped</code></pre>
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
-<p><strong><code>warn</code> n’est pas une poubelle</strong></p>
+<p><strong><code>warn</code> n’est pas là que pour faire jolie dans votre terminal</strong></p>
 </div>
 <div class="callout-content">
 <p>Un avertissement que personne ne lit ne sert à rien. Utilisez-le pour un problème <strong>connu</strong>, en attente d’une réponse, et notez à qui vous l’avez signalé.</p>
