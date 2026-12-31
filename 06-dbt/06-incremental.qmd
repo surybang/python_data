@@ -1,0 +1,533 @@
+---
+title: "Ne traiter que le nouveau : les modèles incrémentaux"
+format:
+  html: default
+  revealjs:
+    output-file: 06-incremental-slides.html
+    embed-resources: true
+    scrollable: true
+format-links:
+  - format: revealjs
+    text: "Voir les slides"
+    icon: file-slides
+---
+
+:::{.callout-tip}
+Ce chapitre se suit dans un **terminal**. Ouvrez un service VSCode sur SSP Cloud, puis un terminal (menu *Terminal* → *New Terminal*) 👇
+
+[![Open In SSP Cloud](https://img.shields.io/badge/SSPCloud-Lancer%20VSCode-blue?logo=visualstudiocode)](https://datalab.sspcloud.fr/launcher/ide/vscode-python?autoLaunch=true)
+:::
+
+Octobre est terminé, un nouveau fichier de commandes arrive. Jusqu'ici, chaque `dbt build` recalcule tout depuis le début. Pour 200 commandes, aucune importance. Pour trois ans d'historique et des centaines de millions de lignes, on paie chaque jour pour recalculer des commandes qui n'ont pas bougé. Un **modèle incrémental** ne traite que ce qui est nouveau. Il est plus rapide, mais aussi plus facile à casser : ce chapitre montre les deux.
+
+:::{.callout-note}
+## Avant de commencer
+Placez-vous dans `commandes-dbt/commandes/`. `uv run dbt build` doit passer, avec un seul avertissement : la commande 75.
+:::
+
+## Étape 1 : garder tout ce qu'on reçoit
+
+Ouvrez [`octobre/commandes.csv`](https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/octobre/commandes.csv). Il ne contient pas tout l'historique, seulement ce qui a **bougé** en octobre :
+
+- 200 commandes nouvelles, de 201 à 400 ;
+- 30 commandes de septembre, déjà reçues sans date de livraison, et livrées depuis.
+
+### Stock, flux ou delta ?
+
+Avant de charger un fichier, une question décide de toute la suite : que contient-il **par rapport au précédent** ?
+
+| | Contient | Exemple | Comment le charger |
+|---|---|---|---|
+| **Stock** | Tout, dans l'état du jour | La liste complète des fournisseurs | On remplace, ou on garde chaque photo avec sa date |
+| **Flux** | Seulement les nouveautés | Les virements du jour | On ajoute |
+| **Delta** | Les nouveautés **et** ce qui a été modifié | Les commandes créées ou livrées en octobre | On ajoute, puis on garde la dernière version |
+
+Se tromper ne provoque aucune erreur, seulement des chiffres faux. Remplacer la table avec un flux efface le passé. Empiler des stocks sans regarder leur date compte chaque ligne plusieurs fois.
+
+### 🧠 À vous de réfléchir
+
+1. `octobre/commandes.csv` et `octobre/fournisseurs.csv` : stock, flux ou delta ?
+2. Votre banque vous envoie chaque jour les **nouveaux** virements. Le libellé d'un virement de la semaine dernière est corrigé. Que voyez-vous dans vos données ?
+3. Un fichier quotidien n'est jamais arrivé. Dans quels cas est-ce grave ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+1. Les commandes sont un **delta** : des nouvelles, et 30 anciennes qui ont été livrées. Les fournisseurs sont un **stock** : la liste complète, à chaque fois.
+2. **Rien.** C'est un flux : la correction n'arrive jamais, et aucun outil ne peut la deviner. Soit la source accepte d'envoyer aussi les modifications, soit elle envoie un stock de temps en temps pour comparer, soit on l'accepte et on l'**écrit** dans la description de la table.
+3. Pour un flux ou un delta, il reste un trou tant qu'on n'a pas récupéré le fichier. Pour un stock, le suivant contient de nouveau tout : on a seulement perdu la photo de ce jour-là.
+:::
+
+:::{.callout-tip}
+## Les questions à poser à une source
+- Stock, flux ou delta ? Le premier fichier contient-il tout l'historique ?
+- Quelle est la clé d'une ligne ?
+- Comment sait-on qu'une ligne a été modifiée ? Supprimée ?
+- Peut-on redemander un ancien fichier ?
+:::
+
+### Adapter le script
+
+Notre script fait `CREATE OR REPLACE TABLE`, ce qui convient à un stock. Avec un delta, charger octobre effacerait septembre. Pour les commandes, il doit maintenant **ajouter** les lignes, et noter **quand** elles sont arrivées. On lui donne aussi le mois à charger :
+
+```python
+# scripts/load_data.py
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import duckdb
+
+URL = "https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt"
+BASE = Path(__file__).parents[1] / "commandes" / "commandes.duckdb"
+
+mois = sys.argv[1]  # le mot écrit après le nom du script : septembre, octobre...
+
+connexion = duckdb.connect(BASE)
+connexion.execute("CREATE SCHEMA IF NOT EXISTS raw")
+
+# Les commandes : on ajoute les nouvelles lignes aux anciennes
+connexion.execute("""
+    CREATE TABLE IF NOT EXISTS raw.commandes (
+        id_commande VARCHAR,
+        id_fournisseur VARCHAR,
+        date_commande VARCHAR,
+        date_livraison VARCHAR,
+        quantite VARCHAR,
+        charge_le TIMESTAMP
+    )
+""")
+connexion.execute(
+    f"""
+    INSERT INTO raw.commandes
+    SELECT *, ?::TIMESTAMP
+    FROM read_csv('{URL}/{mois}/commandes.csv', all_varchar = true)
+    """,
+    [datetime.now()],
+)
+
+# Les fournisseurs : on remplace la liste par la plus récente
+connexion.execute(f"""
+    CREATE OR REPLACE TABLE raw.fournisseurs AS
+    SELECT * FROM read_csv('{URL}/{mois}/fournisseurs.csv', all_varchar = true)
+""")
+
+connexion.close()
+print(f"{mois} chargé")
+```
+
+La colonne `charge_le` est la plus importante du chapitre. Elle ne dit rien de la commande, elle dit **quand nous avons reçu la ligne**. Faites-la passer par le staging :
+
+```sql
+-- models/staging/stg_commandes.sql
+select cast(id_commande as integer) as id_commande
+     , upper(trim(id_fournisseur)) as id_fournisseur
+     , cast(date_commande as date) as date_commande
+     , cast(date_livraison as date) as date_livraison
+     , cast(quantite as integer) as quantite
+     , charge_le
+from {{ source('raw', 'commandes') }}
+```
+
+La table `raw.commandes` actuelle n'a pas cette colonne. Le plus simple est de repartir d'une base vide :
+
+```bash
+rm commandes.duckdb
+uv run python ../scripts/load_data.py septembre
+```
+
+:::{.callout-tip}
+## Supprimer la base, vraiment ?
+Oui, et c'est un bon test. Les données sont dans les fichiers CSV, les calculs sont dans git : tout se reconstruit en deux commandes. Si l'idée de supprimer votre base vous inquiète, c'est que quelque chose n'existe **que** dedans. Cela vaut pour votre base de développement, jamais pour une base partagée.
+:::
+
+## Étape 2 : écrire le modèle
+
+Quel modèle rendre incrémental ? Celui qui fait le plus gros travail sur le plus de lignes. Ici, c'est `int_commandes_dedoublonnees`, qui trie toutes les versions de toutes les commandes :
+
+```sql
+-- models/intermediate/int_commandes_dedoublonnees.sql
+{{ config(
+    materialized='incremental',
+    incremental_strategy='merge',
+    unique_key='id_commande'
+) }}
+
+with commandes as (
+
+    select * from {{ ref('stg_commandes') }}
+    {% if is_incremental() %}
+    where charge_le > (select max(deja.charge_le) from {{ this }} as deja)
+    {% endif %}
+
+)
+
+, correspondance as (
+
+    select * from {{ ref('correspondance_fournisseurs') }}
+
+)
+
+, dedoublonnees as (
+
+    select *
+    from commandes
+    qualify row_number() over (
+        partition by id_commande
+        order by charge_le desc, date_livraison desc nulls last
+    ) = 1
+
+)
+
+, final as (
+
+    select dedoublonnees.id_commande
+         , coalesce(correspondance.id_fournisseur, dedoublonnees.id_fournisseur) as id_fournisseur
+         , dedoublonnees.date_commande
+         , dedoublonnees.date_livraison
+         , dedoublonnees.quantite
+         , dedoublonnees.charge_le
+    from dedoublonnees
+    left join correspondance
+        on dedoublonnees.id_fournisseur = correspondance.ancien_code
+
+)
+
+select * from final
+```
+
+Le bloc `config` placé dans le fichier l'emporte sur `dbt_project.yml`, qui prévoyait une vue. Le reste tient en quatre éléments :
+
+| Élément | Signification |
+|---|---|
+| `is_incremental()` | Vrai si la table existe déjà : on ajoute alors le filtre. Au premier lancement, il est faux et on prend tout |
+| `{{ this }}` | La table telle qu'elle est dans la base, **avant** ce lancement |
+| `unique_key` | La colonne qui dit si une ligne est nouvelle, ou si elle **remplace** une ligne existante |
+| `merge` | La stratégie : mettre à jour les lignes connues, ajouter les autres |
+
+Le tri a changé aussi : la version la plus **récemment reçue** passe en premier. Corrigez donc la description dans `_intermediate.yml` : « Une ligne par commande : la dernière version reçue. »
+
+```bash
+uv run dbt build
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+ Succeeded model dev_fho_intermediate.int_commandes_dedoublonnees (incremental) [12 of 22 in 0.03s]
+    Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [22 of 22 in 0.01s]
+==================== Execution Summary =====================
+Summary: 22 total | 21 success | 1 warn
+```
+:::
+
+Gardez cette requête de contrôle sous la main, elle va resservir :
+
+```bash
+uv run dbt show --inline "select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref('int_commandes_dedoublonnees') }}"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌───────────┬──────────────┬────────────┐
+│ nb_lignes ┆ nb_commandes ┆ nb_livrees │
+╞═══════════╪══════════════╪════════════╡
+│ 200       ┆ 200          ┆ 170        │
+└───────────┴──────────────┴────────────┘
+```
+:::
+
+## Étape 3 : charger octobre
+
+### 🧠 À vous de réfléchir
+
+Le fichier d'octobre contient 230 lignes. Avant de lancer quoi que ce soit, écrivez vos réponses :
+
+1. Combien de lignes le filtre va-t-il laisser passer ?
+2. Combien de lignes la table contiendra-t-elle ensuite ?
+
+```bash
+uv run python ../scripts/load_data.py octobre
+uv run dbt build
+uv run dbt show --inline "select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref('int_commandes_dedoublonnees') }}"
+```
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+```
+┌───────────┬──────────────┬────────────┐
+│ nb_lignes ┆ nb_commandes ┆ nb_livrees │
+╞═══════════╪══════════════╪════════════╡
+│ 400       ┆ 400          ┆ 371        │
+└───────────┴──────────────┴────────────┘
+```
+
+1. 230 : toutes les lignes d'octobre, et aucune de septembre.
+2. 400, et non 430. Les 30 commandes de septembre existaient déjà : elles ont été **mises à jour**, pas ajoutées.
+:::
+
+dbt a travaillé en deux temps : il a préparé les 230 lignes dans une table temporaire, puis il les a fusionnées dans la vraie table avec un `merge`. Vous pouvez lire ce qu'il a envoyé dans le dossier `target/run/` :
+
+```bash
+cat target/run/commandes/models/intermediate/int_commandes_dedoublonnees.sql
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+    create temporary table
+      "int_commandes_dedoublonnees__dbt_tmp_19b0979e_d056_410c_93b0_ccc123c6ca49"
+
+    as (
+      -- models/intermediate/int_commandes_dedoublonnees.sql
+
+with commandes as (
+
+    select * from "commandes"."dev_fho_staging"."stg_commandes"
+
+    where charge_le > (select max(deja.charge_le) from "commandes"."dev_fho_intermediate"."int_commandes_dedoublonnees" as deja)
+
+)
+
+, correspondance as (
+
+    select * from "commandes"."dev_fho_referentiel"."correspondance_fournisseurs"
+
+)
+
+, dedoublonnees as (
+
+    select *
+    from commandes
+    qualify row_number() over (
+        partition by id_commande
+        order by charge_le desc, date_livraison desc nulls last
+    ) = 1
+
+)
+
+, final as (
+
+    select dedoublonnees.id_commande
+         , coalesce(correspondance.id_fournisseur, dedoublonnees.id_fournisseur) as id_fournisseur
+         , dedoublonnees.date_commande
+         , dedoublonnees.date_livraison
+         , dedoublonnees.quantite
+         , dedoublonnees.charge_le
+    from dedoublonnees
+    left join correspondance
+        on dedoublonnees.id_fournisseur = correspondance.ancien_code
+
+)
+
+select * from final
+    );
+
+  ;
+
+    MERGE INTO "commandes"."dev_fho_intermediate"."int_commandes_dedoublonnees" AS DBT_INTERNAL_DEST
+        USING "int_commandes_dedoublonnees__dbt_tmp_19b0979e_d056_410c_93b0_ccc123c6ca49" AS DBT_INTERNAL_SOURCE
+
+        ON (DBT_INTERNAL_SOURCE.id_commande = DBT_INTERNAL_DEST.id_commande)
+
+    WHEN MATCHED
+    THEN
+        UPDATE BY NAME
+    WHEN NOT MATCHED
+
+    THEN
+        INSERT BY NAME
+```
+:::
+
+## Étape 4 : le casser exprès
+
+Un modèle incrémental mal écrit ne plante pas, il donne un résultat faux. Mieux vaut l'avoir vu une fois. Cette suite de commandes rejoue l'histoire depuis le début :
+
+```{.bash}
+rm commandes.duckdb
+uv run python ../scripts/load_data.py septembre
+uv run dbt build
+uv run python ../scripts/load_data.py octobre
+uv run dbt build
+```
+
+### 🧠 À vous de réfléchir : la mauvaise date
+
+Beaucoup d'exemples filtrent sur la date de l'événement. Remplacez le filtre par celui-ci :
+
+```{.sql}
+    where date_commande > (select max(deja.date_commande) from {{ this }} as deja)
+```
+
+La commande la plus récente de la table date du 30 septembre. Que va-t-il manquer ? Rejouez l'histoire, puis relancez la requête de contrôle.
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+```
+┌───────────┬──────────────┬────────────┐
+│ nb_lignes ┆ nb_commandes ┆ nb_livrees │
+╞═══════════╪══════════════╪════════════╡
+│ 399       ┆ 399          ┆ 340        │
+└───────────┴──────────────┴────────────┘
+```
+
+Il manque :
+
+- les **30 livraisons** : ces commandes datent de septembre, le filtre les écarte ;
+- la **commande 205**, passée le 29 septembre mais saisie en octobre. On parle de **donnée tardive**.
+
+Et tous les tests passent. Personne n'est prévenu, le tableau est simplement faux.
+
+La bonne question n'est pas « quand la commande a-t-elle eu lieu ? » mais « quelle colonne m'indique qu'une ligne vient d'**arriver** ? ».
+:::
+
+### 🧠 À vous de réfléchir : la clé oubliée
+
+Remettez le bon filtre. Cette fois, retirez la ligne `unique_key` et remplacez `merge` par `append`. Combien de lignes aurez-vous ? Un test vous prévient-il ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+```
+┌───────────┬──────────────┬────────────┐
+│ nb_lignes ┆ nb_commandes ┆ nb_livrees │
+╞═══════════╪══════════════╪════════════╡
+│ 430       ┆ 400          ┆ 371        │
+└───────────┴──────────────┴────────────┘
+```
+
+430 lignes pour 400 commandes : les mises à jour ont été **ajoutées** au lieu de remplacer.
+
+Ici, le test `unique` sur `id_commande` échoue et bloque la suite. Sur un modèle incrémental, ce test n'est pas optionnel.
+:::
+
+Remettez `unique_key` et `merge`, puis rejouez l'histoire une dernière fois.
+
+## Étape 5 : attraper l'erreur silencieuse
+
+La clé oubliée se voit, la mauvaise date non. Il manque un test qui compare ce qu'on a **reçu** à ce qu'on a **gardé** :
+
+```sql
+-- tests/assert_aucune_version_perdue.sql
+-- Pour chaque commande, la version gardée doit être la dernière reçue.
+with recues as (
+
+    select id_commande
+         , max(charge_le) as charge_le
+    from {{ ref('stg_commandes') }}
+    group by id_commande
+
+)
+
+select recues.id_commande
+     , recues.charge_le as recue_le
+     , gardees.charge_le as gardee_le
+from recues
+left join {{ ref('int_commandes_dedoublonnees') }} as gardees
+    on recues.id_commande = gardees.id_commande
+where gardees.charge_le is null
+    or gardees.charge_le < recues.charge_le
+```
+
+```bash
+uv run dbt test -s assert_aucune_version_perdue
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+    Passed test  assert_aucune_version_perdue [1 of 1 in 0.04s]
+==================== Execution Summary =====================
+Summary: 1 total | 1 success
+```
+:::
+
+Il passe avec le bon filtre. Avec le filtre sur `date_commande`, il aurait trouvé 31 lignes : les 30 livraisons et la commande 205.
+
+## Étape 6 : quand tout reconstruire
+
+Un modèle incrémental est censé donner le même résultat qu'un calcul complet, en moins cher. L'option `--full-refresh` jette la table et recalcule tout :
+
+```bash
+uv run dbt build --full-refresh
+uv run dbt show --inline "select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref('int_commandes_dedoublonnees') }}"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌───────────┬──────────────┬────────────┐
+│ nb_lignes ┆ nb_commandes ┆ nb_livrees │
+╞═══════════╪══════════════╪════════════╡
+│ 400       ┆ 400          ┆ 371        │
+└───────────┴──────────────┴────────────┘
+```
+:::
+
+Mêmes chiffres : notre modèle est bien écrit.
+
+### 🧠 À vous de réfléchir
+
+Les achats vous signalent un second ancien code, `F07`, devenu `F02`. Vous ajoutez la ligne dans le seed et vous lancez `uv run dbt build`. Les commandes `F07` déjà dans la table seront-elles corrigées ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Non. Le filtre ne laisse passer que les lignes **nouvellement reçues**. Les anciennes ont été calculées avec l'ancienne liste, et rien ne dit à dbt de les reprendre.
+
+C'est la règle à retenir : dès que le **calcul** change (une formule, une colonne, un seed), il faut un `--full-refresh`. Sinon, la table contient un mélange d'ancien et de nouveau calcul.
+:::
+
+## Étape 7 : en avait-on besoin ?
+
+Pour 400 commandes, honnêtement, non. Ce qui fait que les données **s'accumulent**, c'est le script, qui ajoute les lignes dans `raw`. Avec une simple vue par-dessus, vous auriez exactement les mêmes 400 commandes. L'incrémental ne change pas le résultat, seulement la quantité de travail pour l'obtenir. Souvenez-vous de la progression du chapitre 2 : une vue, puis une table, puis un incrémental **quand la table devient trop longue ou trop chère à construire**.
+
+| Situation | Choix |
+|---|---|
+| La table se construit en quelques secondes | `table` |
+| Elle devient lente ou chère, et une colonne indique ce qui vient d'arriver | `incremental` |
+| Elle est lente, mais rien n'indique ce qui a changé | `table`, et on demande cette colonne à la source |
+
+:::{.callout-important}
+## Incrémental ne veut pas dire historisé
+Trois choses se ressemblent et n'ont pas le même but :
+
+| | Question | Où | Obligatoire ? |
+|---|---|---|---|
+| **Accumuler** | Garde-t-on tout ce qu'on reçoit ? | Le chargement, dans `raw` | Oui, pour un flux ou un delta |
+| **Incrémental** | Recalcule-t-on tout à chaque fois ? | Un modèle dbt | Non, c'est une optimisation |
+| **Historiser** (SCD type 2) | Peut-on retrouver l'ancienne valeur d'une ligne ? | Un snapshot dbt | Seulement si le passé compte |
+
+Notre modèle incrémental fait même le **contraire** d'historiser : quand une commande est livrée, le `merge` **remplace** l'ancienne version. L'historisation est le sujet du prochain chapitre.
+:::
+
+:::{.callout-note collapse="true"}
+## Partie avancée, dépliez si vous êtes à l'aise
+
+**Les autres stratégies.** `append` ajoute sans vérifier, ce qui convient à des événements jamais modifiés (des clics, des mesures). `delete+insert` supprime les lignes concernées puis les réécrit. `microbatch` découpe le travail par heure, jour ou mois. Toutes ne sont pas disponibles sur toutes les bases : BigQuery, par exemple, propose `merge`, `insert_overwrite` et `microbatch`.
+
+**Ajouter une colonne.** Par défaut, une nouvelle colonne dans votre `select` n'est pas ajoutée à la table existante. L'option `on_schema_change` change ce comportement, ou bien on lance un `--full-refresh`.
+
+Source : [About incremental strategy](https://docs.getdbt.com/docs/build/incremental-strategy), documentation dbt.
+:::
+
+:::{.callout-important}
+## À retenir
+- **Stock**, **flux** ou **delta** : on le demande avant de charger, car le chargement en dépend.
+- Un modèle incrémental ne traite que le nouveau. Il est plus rapide, et plus fragile.
+- On filtre sur la date d'**arrivée** de la ligne, pas sur la date de l'événement.
+- Sans `unique_key`, une mise à jour devient un doublon.
+- Un mauvais filtre ne provoque **aucune erreur** : il faut un test qui compare le reçu et le gardé.
+- Si le calcul change, `--full-refresh`.
+- L'incrémental est une **optimisation** : une vue ou une table donne le même résultat. Il n'historise rien.
+- On passe en incrémental quand c'est devenu nécessaire, pas avant.
+:::
