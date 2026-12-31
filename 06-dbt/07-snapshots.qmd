@@ -175,7 +175,7 @@ snapshots:
 
 :::{.callout-note collapse="true"}
 ## L'autre stratégie : `timestamp`
-Si la source fournit une vraie date de modification **par ligne**, comme `modifie_le`, préférez `strategy: timestamp`. dbt n'a plus besoin de comparer les colonnes une à une : il regarde si la date a avancé. Notre `_as_of_date` ne convient pas, car elle concerne toute la liste, même les lignes qui n'ont pas bougé.
+Si la source fournit une vraie date de modification **par ligne**, comme `updated_at`, préférez `strategy: timestamp`. dbt n'a plus besoin de comparer les colonnes une à une : il regarde si la date a avancé. Notre `_as_of_date` ne convient pas, car elle concerne toute la liste, même les lignes qui n'ont pas bougé.
 :::
 
 ## Étape 5 : rejouer l'histoire
@@ -228,8 +228,10 @@ uv run dbt show --limit 10 --inline "select id_fournisseur, delai_promis_jours, 
 Six lignes pour cinq fournisseurs : BoisPlus en a deux. `dbt_valid_from` et `dbt_valid_to` sont ajoutées par dbt. Une version encore valable a un `dbt_valid_to` vide.
 
 :::{.callout-warning}
-## La première chose que vous ne pouvez plus supprimer
-Au chapitre précédent, on supprimait la base sans hésiter : tout se reconstruisait. Avec un snapshot, ce n'est vrai que si **tous** les anciens fichiers sont conservés. Sinon, l'historique n'existe que dans cette table. En production, on la met dans un schéma à part, avec des droits restreints et une sauvegarde. Même `--full-refresh` n'y touche pas.
+## Un snapshot ne se reconstruit pas comme le reste
+Au chapitre précédent, on supprimait la base sans hésiter : un `dbt build` suffisait à tout recalculer. Pas ici : il faut rejouer **chaque** fichier, dans l'ordre, comme on vient de le faire. C'est possible parce qu'on a gardé tous les fichiers. C'est justement le rôle d'un **data lake** : conserver tout ce qu'on a reçu, tel qu'on l'a reçu.
+
+Si la source est une table que quelqu'un d'autre écrase, sans copie nulle part, l'historique n'existe que dans le snapshot. Dans ce cas, on le protège : schéma à part, droits restreints, sauvegarde. Même `--full-refresh` n'y touche pas.
 :::
 
 ## Étape 6 : utiliser la bonne version
@@ -436,6 +438,6 @@ Source : [Snapshots](https://docs.getdbt.com/docs/build/snapshots), documentatio
 - **SCD type 1** : on remplace. **SCD type 2** : une ligne par version, avec ses dates de validité.
 - Un snapshot n'enregistre que ce qu'il voit : on l'installe avant d'en avoir besoin.
 - On joint sur la clé **et** sur la période : début inclus, fin exclue.
-- Un snapshot ne se reconstruit pas tout seul : on le protège.
+- Un snapshot ne se recrée pas avec un simple `dbt build` : on garde les fichiers d'origine, ou on le protège.
 - On historise seulement si le changement ne doit pas modifier les chiffres du passé.
 :::
