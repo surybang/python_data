@@ -1275,8 +1275,21 @@ F03,Plastico,7</code></pre>
 <p>Un projet dbt contient du SQL et du YAML, pas de code Python. Mais dbt s’installe comme un paquet Python, et toute l’équipe doit utiliser <strong>la même version</strong>. On crée donc l’espace de travail avec <code>uv</code>. Placez-vous d’abord dans un dossier qui n’est <strong>pas</strong> déjà un projet <code>uv</code> (sans <code>pyproject.toml</code>, ni au-dessus), sinon <code>uv</code> rattacherait les deux projets :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a aria-label="1"></a><span class="ex">uv</span> init <span class="at">--bare</span> commandes-dbt</span>
 <span id="cb3-2"><a aria-label="2"></a><span class="bu">cd</span> commandes-dbt</span>
-<span id="cb3-3"><a aria-label="3"></a><span class="ex">uv</span> add dbt-oss duckdb</span>
+<span id="cb3-3"><a aria-label="3"></a><span class="ex">uv</span> add dbt-oss <span class="st">&quot;duckdb&lt;2&quot;</span></span>
 <span id="cb3-4"><a aria-label="4"></a><span class="ex">uv</span> run dbt <span class="at">--version</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Pourquoi <code>duckdb&lt;2</code> ?</strong></p>
+</div>
+<div class="callout-content">
+<p>Notre script et dbt ouvrent le <strong>même</strong> fichier, chacun avec sa version de DuckDB. Celle de dbt est encore une version 1.x, et elle ne sait pas lire un fichier créé par DuckDB 2. Sans cette limite, vous verriez plus tard l’erreur <code>Trying to read a database file with version number 999</code>. Les guillemets sont nécessaires : sans eux, le terminal lirait <code>&lt;</code> comme une redirection.</p>
+</div>
+</div>
+</div>
 <p>La dernière commande doit répondre <code>dbt-oss 2.</code> suivi du numéro de version.</p>
 <ul>
 <li><code>--bare</code> crée seulement <code>pyproject.toml</code>, sans fichier Python d’exemple ;</li>
