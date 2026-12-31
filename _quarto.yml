@@ -90,6 +90,8 @@ website:
             href: 06-dbt/06-incremental.qmd
           - text: "Snapshots"
             href: 06-dbt/07-snapshots.qmd
+          - text: "Historiser sans snapshot"
+            href: 06-dbt/07b-historiser-en-sql.qmd
       - section: "Cloud"
         href: 07-Cloud/index.qmd
         contents:
