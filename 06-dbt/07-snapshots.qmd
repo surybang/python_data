@@ -95,7 +95,7 @@ Le problème est réglé, donc le test redevient **bloquant**. Dans `_marts.yml`
 
 Il ne faut pas remplacer l'ancien délai, mais le garder à côté du nouveau, avec ses **dates de validité** :
 
-| id_fournisseur | delai_promis_jours | valide_du | valide_au |
+| id_fournisseur | delai_promis_jours | _valid_from | _valid_to |
 |---|---|---|---|
 | F02 | 5 | 2026-09-01 | 2026-11-01 |
 | F02 | 8 | 2026-11-01 | *en cours* |
@@ -243,9 +243,9 @@ On ne lit pas un snapshot directement dans un tableau. On en fait une dimension 
 select id_fournisseur
      , nom_fournisseur
      , delai_promis_jours
-     , dbt_valid_from as valide_du
-     , coalesce(dbt_valid_to, cast('9999-12-31' as date)) as valide_au
-     , dbt_valid_to is null as est_actuel
+     , dbt_valid_from as _valid_from
+     , coalesce(dbt_valid_to, cast('9999-12-31' as date)) as _valid_to
+     , dbt_valid_to is null as _is_current
 from {{ ref('snap_fournisseurs') }}
 ```
 
@@ -279,8 +279,8 @@ with commandes as (
     from commandes
     left join fournisseurs
         on commandes.id_fournisseur = fournisseurs.id_fournisseur
-        and commandes.date_commande >= fournisseurs.valide_du
-        and commandes.date_commande < fournisseurs.valide_au
+        and commandes.date_commande >= fournisseurs._valid_from
+        and commandes.date_commande < fournisseurs._valid_to
 
 )
 
@@ -305,7 +305,7 @@ models:
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: [id_fournisseur, valide_du]
+            combination_of_columns: [id_fournisseur, _valid_from]
 
   - name: fct_commandes
     description: "Une ligne par commande, avec son délai et son retard."
@@ -348,8 +348,8 @@ unit_tests:
           - {id_commande: 4, id_fournisseur: F01, date_commande: 2026-10-01, date_livraison: 2026-10-07}
       - input: ref('dim_fournisseurs_historique')
         rows:
-          - {id_fournisseur: F01, delai_promis_jours: 3, valide_du: 2026-09-01, valide_au: 2026-10-01}
-          - {id_fournisseur: F01, delai_promis_jours: 6, valide_du: 2026-10-01, valide_au: 9999-12-31}
+          - {id_fournisseur: F01, delai_promis_jours: 3, _valid_from: 2026-09-01, _valid_to: 2026-10-01}
+          - {id_fournisseur: F01, delai_promis_jours: 6, _valid_from: 2026-10-01, _valid_to: 9999-12-31}
     expect:
       rows:
         - {id_commande: 1, est_en_retard: false}
@@ -382,7 +382,7 @@ Septembre et octobre sont jugés sur 5 jours, novembre sur 8.
 ### 🧠 À vous de réfléchir
 
 1. Dans la première requête du chapitre, octobre comptait moins de livraisons qu'ici. Est-ce une erreur ?
-2. Un collègue trouve la jointure trop longue et propose `date_commande between valide_du and valide_au`. Que se passe-t-il pour une commande passée le 1er novembre chez BoisPlus ?
+2. Un collègue trouve la jointure trop longue et propose `date_commande between _valid_from and _valid_to`. Que se passe-t-il pour une commande passée le 1er novembre chez BoisPlus ?
 
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
