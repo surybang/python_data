@@ -1374,7 +1374,7 @@ margin-right: 0; }
 <span id="cb1-21"><a aria-label="21"></a><span class="st">        date_commande VARCHAR,</span></span>
 <span id="cb1-22"><a aria-label="22"></a><span class="st">        date_livraison VARCHAR,</span></span>
 <span id="cb1-23"><a aria-label="23"></a><span class="st">        quantite VARCHAR,</span></span>
-<span id="cb1-24"><a aria-label="24"></a><span class="st">        charge_le TIMESTAMP</span></span>
+<span id="cb1-24"><a aria-label="24"></a><span class="st">        _loaded_at TIMESTAMP</span></span>
 <span id="cb1-25"><a aria-label="25"></a><span class="st">    )</span></span>
 <span id="cb1-26"><a aria-label="26"></a><span class="st">&quot;&quot;&quot;</span>)</span>
 <span id="cb1-27"><a aria-label="27"></a>connexion.execute(</span>
@@ -1394,14 +1394,15 @@ margin-right: 0; }
 <span id="cb1-41"><a aria-label="41"></a></span>
 <span id="cb1-42"><a aria-label="42"></a>connexion.close()</span>
 <span id="cb1-43"><a aria-label="43"></a><span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>mois<span class="sc">}</span><span class="ss"> chargé&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>La colonne <code>charge_le</code> est la plus importante du chapitre. Elle ne dit rien de la commande, elle dit <strong>quand nous avons reçu la ligne</strong>. Faites-la passer par le staging :</p>
+<p>La colonne <code>_loaded_at</code> est la plus importante du chapitre. Elle ne dit rien de la commande, elle dit <strong>quand nous avons reçu la ligne</strong>. C’est une colonne <strong>technique</strong>, et son nom le montre : en anglais, avec un <code>_</code> devant. Au premier coup d’œil, on la distingue des colonnes métier.</p>
+<p>Faites-la passer par le staging :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb2-1"><a aria-label="1"></a><span class="co">-- models/staging/stg_commandes.sql</span></span>
 <span id="cb2-2"><a aria-label="2"></a><span class="kw">select</span> <span class="fu">cast</span>(id_commande <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> id_commande</span>
 <span id="cb2-3"><a aria-label="3"></a>     , <span class="fu">upper</span>(<span class="fu">trim</span>(id_fournisseur)) <span class="kw">as</span> id_fournisseur</span>
 <span id="cb2-4"><a aria-label="4"></a>     , <span class="fu">cast</span>(date_commande <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_commande</span>
 <span id="cb2-5"><a aria-label="5"></a>     , <span class="fu">cast</span>(date_livraison <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_livraison</span>
 <span id="cb2-6"><a aria-label="6"></a>     , <span class="fu">cast</span>(quantite <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> quantite</span>
-<span id="cb2-7"><a aria-label="7"></a>     , charge_le</span>
+<span id="cb2-7"><a aria-label="7"></a>     , _loaded_at</span>
 <span id="cb2-8"><a aria-label="8"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">&#39;raw&#39;</span>, <span class="st">&#39;commandes&#39;</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>La table <code>raw.commandes</code> actuelle n’a pas cette colonne. Le plus simple est de repartir d’une base vide :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a aria-label="1"></a><span class="fu">rm</span> commandes.duckdb</span>
@@ -1420,57 +1421,112 @@ margin-right: 0; }
 </div>
 </div>
 </section>
-<section id="étape-2-écrire-le-modèle" class="slide level2">
-<h2>Étape 2 : écrire le modèle</h2>
+<section id="étape-2-préparer-les-colonnes-techniques" class="slide level2">
+<h2>Étape 2 : préparer les colonnes techniques</h2>
+<p><code>_loaded_at</code> est remplie par le script, à l’arrivée de la ligne. Deux autres informations sont utiles, et c’est dbt qui les connaît : <strong>quand</strong> la ligne a été calculée, et <strong>par quel lancement</strong>. On voudra les mêmes dans chaque modèle incrémental : c’est un geste technique répété, donc une macro.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a aria-label="1"></a><span class="co">-- macros/colonnes_techniques.sql</span></span>
+<span id="cb4-2"><a aria-label="2"></a>{% macro colonnes_techniques() %}</span>
+<span id="cb4-3"><a aria-label="3"></a>    <span class="fu">cast</span>(<span class="fu">current_timestamp</span> <span class="kw">as</span> <span class="dt">timestamp</span>) <span class="kw">as</span> _dbt_updated_at</span>
+<span id="cb4-4"><a aria-label="4"></a>         , <span class="st">&#39;{{ invocation_id }}&#39;</span> <span class="kw">as</span> _dbt_run_id</span>
+<span id="cb4-5"><a aria-label="5"></a>{% endmacro %}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>invocation_id</code> est fourni par dbt : un identifiant unique, différent à chaque lancement.</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Colonne</th>
+<th>Remplie par</th>
+<th>Répond à</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>_loaded_at</code></td>
+<td>Le script de chargement</td>
+<td>Quand avons-nous <strong>reçu</strong> cette ligne ?</td>
+</tr>
+<tr class="even">
+<td><code>_dbt_updated_at</code></td>
+<td>dbt</td>
+<td>Quand l’avons-nous <strong>calculée</strong> ?</td>
+</tr>
+<tr class="odd">
+<td><code>_dbt_run_id</code></td>
+<td>dbt</td>
+<td>Par quel lancement ?</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Le <code>_</code> devant est une convention</strong></p>
+</div>
+<div class="callout-content">
+<p>dbt ne l’impose pas, mais elle est répandue : choisissez-la une fois pour toute l’équipe. Attention sur BigQuery, qui réserve quelques préfixes, dont <code>_TABLE_</code>, <code>_FILE_</code> et <code>_PARTITION</code> (<a href="https://docs.cloud.google.com/bigquery/docs/schemas">documentation</a>).</p>
+</div>
+</div>
+</div>
+</section>
+<section id="étape-3-écrire-le-modèle" class="slide level2">
+<h2>Étape 3 : écrire le modèle</h2>
 <p>Quel modèle rendre incrémental ? Celui qui fait le plus gros travail sur le plus de lignes. Ici, c’est <code>int_commandes_dedoublonnees</code>, qui trie toutes les versions de toutes les commandes :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a aria-label="1"></a><span class="co">-- models/intermediate/int_commandes_dedoublonnees.sql</span></span>
-<span id="cb4-2"><a aria-label="2"></a>{{ config(</span>
-<span id="cb4-3"><a aria-label="3"></a>    <span class="kw">materialized</span><span class="op">=</span><span class="st">&#39;incremental&#39;</span>,</span>
-<span id="cb4-4"><a aria-label="4"></a>    incremental_strategy<span class="op">=</span><span class="st">&#39;merge&#39;</span>,</span>
-<span id="cb4-5"><a aria-label="5"></a>    unique_key<span class="op">=</span><span class="st">&#39;id_commande&#39;</span></span>
-<span id="cb4-6"><a aria-label="6"></a>) }}</span>
-<span id="cb4-7"><a aria-label="7"></a></span>
-<span id="cb4-8"><a aria-label="8"></a><span class="kw">with</span> commandes <span class="kw">as</span> (</span>
-<span id="cb4-9"><a aria-label="9"></a></span>
-<span id="cb4-10"><a aria-label="10"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_commandes&#39;</span>) }}</span>
-<span id="cb4-11"><a aria-label="11"></a>    {% <span class="cf">if</span> is_incremental() %}</span>
-<span id="cb4-12"><a aria-label="12"></a>    <span class="kw">where</span> charge_le <span class="op">&gt;</span> (<span class="kw">select</span> <span class="fu">max</span>(deja.charge_le) <span class="kw">from</span> {{ this }} <span class="kw">as</span> deja)</span>
-<span id="cb4-13"><a aria-label="13"></a>    {% endif %}</span>
-<span id="cb4-14"><a aria-label="14"></a></span>
-<span id="cb4-15"><a aria-label="15"></a>)</span>
-<span id="cb4-16"><a aria-label="16"></a></span>
-<span id="cb4-17"><a aria-label="17"></a>, correspondance <span class="kw">as</span> (</span>
-<span id="cb4-18"><a aria-label="18"></a></span>
-<span id="cb4-19"><a aria-label="19"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;correspondance_fournisseurs&#39;</span>) }}</span>
-<span id="cb4-20"><a aria-label="20"></a></span>
-<span id="cb4-21"><a aria-label="21"></a>)</span>
-<span id="cb4-22"><a aria-label="22"></a></span>
-<span id="cb4-23"><a aria-label="23"></a>, dedoublonnees <span class="kw">as</span> (</span>
-<span id="cb4-24"><a aria-label="24"></a></span>
-<span id="cb4-25"><a aria-label="25"></a>    <span class="kw">select</span> <span class="op">*</span></span>
-<span id="cb4-26"><a aria-label="26"></a>    <span class="kw">from</span> commandes</span>
-<span id="cb4-27"><a aria-label="27"></a>    qualify <span class="fu">row_number</span>() <span class="kw">over</span> (</span>
-<span id="cb4-28"><a aria-label="28"></a>        <span class="kw">partition</span> <span class="kw">by</span> id_commande</span>
-<span id="cb4-29"><a aria-label="29"></a>        <span class="kw">order</span> <span class="kw">by</span> charge_le <span class="kw">desc</span>, date_livraison <span class="kw">desc</span> <span class="kw">nulls</span> <span class="fu">last</span></span>
-<span id="cb4-30"><a aria-label="30"></a>    ) <span class="op">=</span> <span class="dv">1</span></span>
-<span id="cb4-31"><a aria-label="31"></a></span>
-<span id="cb4-32"><a aria-label="32"></a>)</span>
-<span id="cb4-33"><a aria-label="33"></a></span>
-<span id="cb4-34"><a aria-label="34"></a>, final <span class="kw">as</span> (</span>
-<span id="cb4-35"><a aria-label="35"></a></span>
-<span id="cb4-36"><a aria-label="36"></a>    <span class="kw">select</span> dedoublonnees.id_commande</span>
-<span id="cb4-37"><a aria-label="37"></a>         , <span class="fu">coalesce</span>(correspondance.id_fournisseur, dedoublonnees.id_fournisseur) <span class="kw">as</span> id_fournisseur</span>
-<span id="cb4-38"><a aria-label="38"></a>         , dedoublonnees.date_commande</span>
-<span id="cb4-39"><a aria-label="39"></a>         , dedoublonnees.date_livraison</span>
-<span id="cb4-40"><a aria-label="40"></a>         , dedoublonnees.quantite</span>
-<span id="cb4-41"><a aria-label="41"></a>         , dedoublonnees.charge_le</span>
-<span id="cb4-42"><a aria-label="42"></a>    <span class="kw">from</span> dedoublonnees</span>
-<span id="cb4-43"><a aria-label="43"></a>    <span class="kw">left</span> <span class="kw">join</span> correspondance</span>
-<span id="cb4-44"><a aria-label="44"></a>        <span class="kw">on</span> dedoublonnees.id_fournisseur <span class="op">=</span> correspondance.ancien_code</span>
-<span id="cb4-45"><a aria-label="45"></a></span>
-<span id="cb4-46"><a aria-label="46"></a>)</span>
-<span id="cb4-47"><a aria-label="47"></a></span>
-<span id="cb4-48"><a aria-label="48"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb5-1"><a aria-label="1"></a><span class="co">-- models/intermediate/int_commandes_dedoublonnees.sql</span></span>
+<span id="cb5-2"><a aria-label="2"></a>{{ config(</span>
+<span id="cb5-3"><a aria-label="3"></a>    <span class="kw">materialized</span><span class="op">=</span><span class="st">&#39;incremental&#39;</span>,</span>
+<span id="cb5-4"><a aria-label="4"></a>    incremental_strategy<span class="op">=</span><span class="st">&#39;merge&#39;</span>,</span>
+<span id="cb5-5"><a aria-label="5"></a>    unique_key<span class="op">=</span><span class="st">&#39;id_commande&#39;</span></span>
+<span id="cb5-6"><a aria-label="6"></a>) }}</span>
+<span id="cb5-7"><a aria-label="7"></a></span>
+<span id="cb5-8"><a aria-label="8"></a><span class="kw">with</span> commandes <span class="kw">as</span> (</span>
+<span id="cb5-9"><a aria-label="9"></a></span>
+<span id="cb5-10"><a aria-label="10"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_commandes&#39;</span>) }}</span>
+<span id="cb5-11"><a aria-label="11"></a>    {% <span class="cf">if</span> is_incremental() %}</span>
+<span id="cb5-12"><a aria-label="12"></a>    <span class="kw">where</span> _loaded_at <span class="op">&gt;</span> (<span class="kw">select</span> <span class="fu">max</span>(deja._loaded_at) <span class="kw">from</span> {{ this }} <span class="kw">as</span> deja)</span>
+<span id="cb5-13"><a aria-label="13"></a>    {% endif %}</span>
+<span id="cb5-14"><a aria-label="14"></a></span>
+<span id="cb5-15"><a aria-label="15"></a>)</span>
+<span id="cb5-16"><a aria-label="16"></a></span>
+<span id="cb5-17"><a aria-label="17"></a>, correspondance <span class="kw">as</span> (</span>
+<span id="cb5-18"><a aria-label="18"></a></span>
+<span id="cb5-19"><a aria-label="19"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;correspondance_fournisseurs&#39;</span>) }}</span>
+<span id="cb5-20"><a aria-label="20"></a></span>
+<span id="cb5-21"><a aria-label="21"></a>)</span>
+<span id="cb5-22"><a aria-label="22"></a></span>
+<span id="cb5-23"><a aria-label="23"></a>, dedoublonnees <span class="kw">as</span> (</span>
+<span id="cb5-24"><a aria-label="24"></a></span>
+<span id="cb5-25"><a aria-label="25"></a>    <span class="kw">select</span> <span class="op">*</span></span>
+<span id="cb5-26"><a aria-label="26"></a>    <span class="kw">from</span> commandes</span>
+<span id="cb5-27"><a aria-label="27"></a>    qualify <span class="fu">row_number</span>() <span class="kw">over</span> (</span>
+<span id="cb5-28"><a aria-label="28"></a>        <span class="kw">partition</span> <span class="kw">by</span> id_commande</span>
+<span id="cb5-29"><a aria-label="29"></a>        <span class="kw">order</span> <span class="kw">by</span> _loaded_at <span class="kw">desc</span>, date_livraison <span class="kw">desc</span> <span class="kw">nulls</span> <span class="fu">last</span></span>
+<span id="cb5-30"><a aria-label="30"></a>    ) <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb5-31"><a aria-label="31"></a></span>
+<span id="cb5-32"><a aria-label="32"></a>)</span>
+<span id="cb5-33"><a aria-label="33"></a></span>
+<span id="cb5-34"><a aria-label="34"></a>, final <span class="kw">as</span> (</span>
+<span id="cb5-35"><a aria-label="35"></a></span>
+<span id="cb5-36"><a aria-label="36"></a>    <span class="kw">select</span> dedoublonnees.id_commande</span>
+<span id="cb5-37"><a aria-label="37"></a>         , <span class="fu">coalesce</span>(correspondance.id_fournisseur, dedoublonnees.id_fournisseur) <span class="kw">as</span> id_fournisseur</span>
+<span id="cb5-38"><a aria-label="38"></a>         , dedoublonnees.date_commande</span>
+<span id="cb5-39"><a aria-label="39"></a>         , dedoublonnees.date_livraison</span>
+<span id="cb5-40"><a aria-label="40"></a>         , dedoublonnees.quantite</span>
+<span id="cb5-41"><a aria-label="41"></a>         , dedoublonnees._loaded_at</span>
+<span id="cb5-42"><a aria-label="42"></a>         , {{ colonnes_techniques() }}</span>
+<span id="cb5-43"><a aria-label="43"></a>    <span class="kw">from</span> dedoublonnees</span>
+<span id="cb5-44"><a aria-label="44"></a>    <span class="kw">left</span> <span class="kw">join</span> correspondance</span>
+<span id="cb5-45"><a aria-label="45"></a>        <span class="kw">on</span> dedoublonnees.id_fournisseur <span class="op">=</span> correspondance.ancien_code</span>
+<span id="cb5-46"><a aria-label="46"></a></span>
+<span id="cb5-47"><a aria-label="47"></a>)</span>
+<span id="cb5-48"><a aria-label="48"></a></span>
+<span id="cb5-49"><a aria-label="49"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Le bloc <code>config</code> placé dans le fichier l’emporte sur <code>dbt_project.yml</code>, qui prévoyait une vue. Le reste tient en quatre éléments :</p>
 <table class="caption-top">
 <colgroup>
@@ -1503,22 +1559,22 @@ margin-right: 0; }
 </tbody>
 </table>
 <p>Le tri a changé aussi : la version la plus <strong>récemment reçue</strong> passe en premier. Corrigez donc la description dans <code>_intermediate.yml</code> : « Une ligne par commande : la dernière version reçue. »</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
 <p><strong>Sortie attendue</strong></p>
 </div>
 <div class="callout-content">
-<pre><code> Succeeded model dev_fho_intermediate.int_commandes_dedoublonnees (incremental) [12 of 22 in 0.03s]
-    Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [22 of 22 in 0.01s]
+<pre><code> Succeeded model dev_fho_intermediate.int_commandes_dedoublonnees (incremental) [11 of 22 in 0.02s]
+    Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [20 of 22 in 0.01s]
 ==================== Execution Summary =====================
 Summary: 22 total | 21 success | 1 warn</code></pre>
 </div>
 </div>
 </div>
 <p>Gardez cette requête de contrôle sous la main, elle va resservir :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref(&#39;int_commandes_dedoublonnees&#39;) }}&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref(&#39;int_commandes_dedoublonnees&#39;) }}&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1534,17 +1590,17 @@ Summary: 22 total | 21 success | 1 warn</code></pre>
 </div>
 </div>
 </section>
-<section id="étape-3-charger-octobre" class="slide level2 scrollable">
-<h2>Étape 3 : charger octobre</h2>
+<section id="étape-4-charger-octobre" class="slide level2 scrollable">
+<h2>Étape 4 : charger octobre</h2>
 <h3 id="à-vous-de-réfléchir-1">🧠 À vous de réfléchir</h3>
 <p>Le fichier d’octobre contient 230 lignes. Avant de lancer quoi que ce soit, écrivez vos réponses :</p>
 <ol type="1">
 <li>Combien de lignes le filtre va-t-il laisser passer ?</li>
 <li>Combien de lignes la table contiendra-t-elle ensuite ?</li>
 </ol>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a aria-label="1"></a><span class="ex">uv</span> run python ../scripts/load_data.py octobre</span>
-<span id="cb9-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt build</span>
-<span id="cb9-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref(&#39;int_commandes_dedoublonnees&#39;) }}&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a aria-label="1"></a><span class="ex">uv</span> run python ../scripts/load_data.py octobre</span>
+<span id="cb10-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt build</span>
+<span id="cb10-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref(&#39;int_commandes_dedoublonnees&#39;) }}&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1566,8 +1622,39 @@ Summary: 22 total | 21 success | 1 warn</code></pre>
 </div>
 </div>
 </div>
+<p>Les colonnes techniques permettent de voir ce que chaque lancement a touché :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select _dbt_updated_at, count(*) as nb_lignes from {{ ref(&#39;int_commandes_dedoublonnees&#39;) }} group by _dbt_updated_at order by _dbt_updated_at&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-note no-icon callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<p><strong>Sortie attendue</strong></p>
+</div>
+<div class="callout-content">
+<pre><code>┌────────────────────────────┬───────────┐
+│ _dbt_updated_at            ┆ nb_lignes │
+╞════════════════════════════╪═══════════╡
+│ 2026-12-31T15:59:59.721887 ┆ 170       │
+│ 2026-12-31T16:00:00.945638 ┆ 230       │
+└────────────────────────────┴───────────┘</code></pre>
+</div>
+</div>
+</div>
+<p>170 lignes viennent du premier lancement et n’ont pas été recalculées. Les 230 autres viennent du second. Le jour où un chiffre paraît étrange, c’est par là qu’on commence.</p>
+<div class="callout callout-warning callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Ne filtrez pas sur <code>_dbt_updated_at</code></strong></p>
+</div>
+<div class="callout-content">
+<p>Pour savoir ce qui est <strong>nouveau</strong>, une seule colonne compte : <code>_loaded_at</code>. <code>_dbt_updated_at</code> change à chaque calcul, même si la donnée n’a pas bougé. Et dans une <strong>vue</strong>, elle donnerait simplement l’heure à laquelle vous la regardez : gardez-la pour les tables.</p>
+</div>
+</div>
+</div>
 <p>dbt a travaillé en deux temps : il a préparé les 230 lignes dans une table temporaire, puis il les a fusionnées dans la vraie table avec un <code>merge</code>. Vous pouvez lire ce qu’il a envoyé dans le dossier <code>target/run/</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a aria-label="1"></a><span class="fu">cat</span> target/run/commandes/models/intermediate/int_commandes_dedoublonnees.sql</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a aria-label="1"></a><span class="fu">cat</span> target/run/commandes/models/intermediate/int_commandes_dedoublonnees.sql</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1575,7 +1662,7 @@ Summary: 22 total | 21 success | 1 warn</code></pre>
 </div>
 <div class="callout-content">
 <pre><code>    create temporary table
-      &quot;int_commandes_dedoublonnees__dbt_tmp_19b0979e_d056_410c_93b0_ccc123c6ca49&quot;
+      &quot;int_commandes_dedoublonnees__dbt_tmp_637fafe2_20d6_4c6b_bbe9_e786b21deb61&quot;
 
     as (
       -- models/intermediate/int_commandes_dedoublonnees.sql
@@ -1584,7 +1671,7 @@ with commandes as (
 
     select * from &quot;commandes&quot;.&quot;dev_fho_staging&quot;.&quot;stg_commandes&quot;
 
-    where charge_le &gt; (select max(deja.charge_le) from &quot;commandes&quot;.&quot;dev_fho_intermediate&quot;.&quot;int_commandes_dedoublonnees&quot; as deja)
+    where _loaded_at &gt; (select max(deja._loaded_at) from &quot;commandes&quot;.&quot;dev_fho_intermediate&quot;.&quot;int_commandes_dedoublonnees&quot; as deja)
 
 )
 
@@ -1600,7 +1687,7 @@ with commandes as (
     from commandes
     qualify row_number() over (
         partition by id_commande
-        order by charge_le desc, date_livraison desc nulls last
+        order by _loaded_at desc, date_livraison desc nulls last
     ) = 1
 
 )
@@ -1612,7 +1699,11 @@ with commandes as (
          , dedoublonnees.date_commande
          , dedoublonnees.date_livraison
          , dedoublonnees.quantite
-         , dedoublonnees.charge_le
+         , dedoublonnees._loaded_at
+         ,
+    cast(current_timestamp as timestamp) as _dbt_updated_at
+         , &#39;01a2cc9d-73fc-727a-b0f2-f3fcd39eb0bd&#39; as _dbt_run_id
+
     from dedoublonnees
     left join correspondance
         on dedoublonnees.id_fournisseur = correspondance.ancien_code
@@ -1625,7 +1716,7 @@ select * from final
   ;
 
     MERGE INTO &quot;commandes&quot;.&quot;dev_fho_intermediate&quot;.&quot;int_commandes_dedoublonnees&quot; AS DBT_INTERNAL_DEST
-        USING &quot;int_commandes_dedoublonnees__dbt_tmp_19b0979e_d056_410c_93b0_ccc123c6ca49&quot; AS DBT_INTERNAL_SOURCE
+        USING &quot;int_commandes_dedoublonnees__dbt_tmp_637fafe2_20d6_4c6b_bbe9_e786b21deb61&quot; AS DBT_INTERNAL_SOURCE
 
         ON (DBT_INTERNAL_SOURCE.id_commande = DBT_INTERNAL_DEST.id_commande)
 
@@ -1640,17 +1731,17 @@ select * from final
 </div>
 </div>
 </section>
-<section id="étape-4-le-casser-exprès" class="slide level2">
-<h2>Étape 4 : le casser exprès</h2>
+<section id="étape-5-le-casser-exprès" class="slide level2">
+<h2>Étape 5 : le casser exprès</h2>
 <p>Un modèle incrémental mal écrit ne plante pas, il donne un résultat faux. Mieux vaut l’avoir vu une fois. Cette suite de commandes rejoue l’histoire depuis le début :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a aria-label="1"></a><span class="fu">rm</span> commandes.duckdb</span>
-<span id="cb13-2"><a aria-label="2"></a><span class="ex">uv</span> run python ../scripts/load_data.py septembre</span>
-<span id="cb13-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt build</span>
-<span id="cb13-4"><a aria-label="4"></a><span class="ex">uv</span> run python ../scripts/load_data.py octobre</span>
-<span id="cb13-5"><a aria-label="5"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a aria-label="1"></a><span class="fu">rm</span> commandes.duckdb</span>
+<span id="cb16-2"><a aria-label="2"></a><span class="ex">uv</span> run python ../scripts/load_data.py septembre</span>
+<span id="cb16-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt build</span>
+<span id="cb16-4"><a aria-label="4"></a><span class="ex">uv</span> run python ../scripts/load_data.py octobre</span>
+<span id="cb16-5"><a aria-label="5"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <h3 id="à-vous-de-réfléchir-la-mauvaise-date">🧠 À vous de réfléchir : la mauvaise date</h3>
 <p>Beaucoup d’exemples filtrent sur la date de l’événement. Remplacez le filtre par celui-ci :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb14-1"><a aria-label="1"></a>    <span class="kw">where</span> date_commande <span class="op">&gt;</span> (<span class="kw">select</span> <span class="fu">max</span>(deja.date_commande) <span class="kw">from</span> {{ this }} <span class="kw">as</span> deja)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb17-1"><a aria-label="1"></a>    <span class="kw">where</span> date_commande <span class="op">&gt;</span> (<span class="kw">select</span> <span class="fu">max</span>(deja.date_commande) <span class="kw">from</span> {{ this }} <span class="kw">as</span> deja)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>La commande la plus récente de la table date du 30 septembre. Que va-t-il manquer ? Rejouez l’histoire, puis relancez la requête de contrôle.</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -1699,29 +1790,29 @@ select * from final
 </div>
 <p>Remettez <code>unique_key</code> et <code>merge</code>, puis rejouez l’histoire une dernière fois.</p>
 </section>
-<section id="étape-5-attraper-lerreur-silencieuse" class="slide level2">
-<h2>Étape 5 : attraper l’erreur silencieuse</h2>
+<section id="étape-6-attraper-lerreur-silencieuse" class="slide level2">
+<h2>Étape 6 : attraper l’erreur silencieuse</h2>
 <p>La clé oubliée se voit, la mauvaise date non. Il manque un test qui compare ce qu’on a <strong>reçu</strong> à ce qu’on a <strong>gardé</strong> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb17-1"><a aria-label="1"></a><span class="co">-- tests/assert_aucune_version_perdue.sql</span></span>
-<span id="cb17-2"><a aria-label="2"></a><span class="co">-- Pour chaque commande, la version gardée doit être la dernière reçue.</span></span>
-<span id="cb17-3"><a aria-label="3"></a><span class="kw">with</span> recues <span class="kw">as</span> (</span>
-<span id="cb17-4"><a aria-label="4"></a></span>
-<span id="cb17-5"><a aria-label="5"></a>    <span class="kw">select</span> id_commande</span>
-<span id="cb17-6"><a aria-label="6"></a>         , <span class="fu">max</span>(charge_le) <span class="kw">as</span> charge_le</span>
-<span id="cb17-7"><a aria-label="7"></a>    <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_commandes&#39;</span>) }}</span>
-<span id="cb17-8"><a aria-label="8"></a>    <span class="kw">group</span> <span class="kw">by</span> id_commande</span>
-<span id="cb17-9"><a aria-label="9"></a></span>
-<span id="cb17-10"><a aria-label="10"></a>)</span>
-<span id="cb17-11"><a aria-label="11"></a></span>
-<span id="cb17-12"><a aria-label="12"></a><span class="kw">select</span> recues.id_commande</span>
-<span id="cb17-13"><a aria-label="13"></a>     , recues.charge_le <span class="kw">as</span> recue_le</span>
-<span id="cb17-14"><a aria-label="14"></a>     , gardees.charge_le <span class="kw">as</span> gardee_le</span>
-<span id="cb17-15"><a aria-label="15"></a><span class="kw">from</span> recues</span>
-<span id="cb17-16"><a aria-label="16"></a><span class="kw">left</span> <span class="kw">join</span> {{ <span class="fu">ref</span>(<span class="st">&#39;int_commandes_dedoublonnees&#39;</span>) }} <span class="kw">as</span> gardees</span>
-<span id="cb17-17"><a aria-label="17"></a>    <span class="kw">on</span> recues.id_commande <span class="op">=</span> gardees.id_commande</span>
-<span id="cb17-18"><a aria-label="18"></a><span class="kw">where</span> gardees.charge_le <span class="kw">is</span> <span class="kw">null</span></span>
-<span id="cb17-19"><a aria-label="19"></a>    <span class="kw">or</span> gardees.charge_le <span class="op">&lt;</span> recues.charge_le</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt test <span class="at">-s</span> assert_aucune_version_perdue</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb20-1"><a aria-label="1"></a><span class="co">-- tests/assert_aucune_version_perdue.sql</span></span>
+<span id="cb20-2"><a aria-label="2"></a><span class="co">-- Pour chaque commande, la version gardée doit être la dernière reçue.</span></span>
+<span id="cb20-3"><a aria-label="3"></a><span class="kw">with</span> recues <span class="kw">as</span> (</span>
+<span id="cb20-4"><a aria-label="4"></a></span>
+<span id="cb20-5"><a aria-label="5"></a>    <span class="kw">select</span> id_commande</span>
+<span id="cb20-6"><a aria-label="6"></a>         , <span class="fu">max</span>(_loaded_at) <span class="kw">as</span> _loaded_at</span>
+<span id="cb20-7"><a aria-label="7"></a>    <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_commandes&#39;</span>) }}</span>
+<span id="cb20-8"><a aria-label="8"></a>    <span class="kw">group</span> <span class="kw">by</span> id_commande</span>
+<span id="cb20-9"><a aria-label="9"></a></span>
+<span id="cb20-10"><a aria-label="10"></a>)</span>
+<span id="cb20-11"><a aria-label="11"></a></span>
+<span id="cb20-12"><a aria-label="12"></a><span class="kw">select</span> recues.id_commande</span>
+<span id="cb20-13"><a aria-label="13"></a>     , recues._loaded_at <span class="kw">as</span> derniere_version_recue</span>
+<span id="cb20-14"><a aria-label="14"></a>     , gardees._loaded_at <span class="kw">as</span> version_gardee</span>
+<span id="cb20-15"><a aria-label="15"></a><span class="kw">from</span> recues</span>
+<span id="cb20-16"><a aria-label="16"></a><span class="kw">left</span> <span class="kw">join</span> {{ <span class="fu">ref</span>(<span class="st">&#39;int_commandes_dedoublonnees&#39;</span>) }} <span class="kw">as</span> gardees</span>
+<span id="cb20-17"><a aria-label="17"></a>    <span class="kw">on</span> recues.id_commande <span class="op">=</span> gardees.id_commande</span>
+<span id="cb20-18"><a aria-label="18"></a><span class="kw">where</span> gardees._loaded_at <span class="kw">is</span> <span class="kw">null</span></span>
+<span id="cb20-19"><a aria-label="19"></a>    <span class="kw">or</span> gardees._loaded_at <span class="op">&lt;</span> recues._loaded_at</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt test <span class="at">-s</span> assert_aucune_version_perdue</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1736,11 +1827,11 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 <p>Il passe avec le bon filtre. Avec le filtre sur <code>date_commande</code>, il aurait trouvé 31 lignes : les 30 livraisons et la commande 205.</p>
 </section>
-<section id="étape-6-quand-tout-reconstruire" class="slide level2">
-<h2>Étape 6 : quand tout reconstruire</h2>
+<section id="étape-7-quand-tout-reconstruire" class="slide level2">
+<h2>Étape 7 : quand tout reconstruire</h2>
 <p>Un modèle incrémental est censé donner le même résultat qu’un calcul complet, en moins cher. L’option <code>--full-refresh</code> jette la table et recalcule tout :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build <span class="at">--full-refresh</span></span>
-<span id="cb20-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref(&#39;int_commandes_dedoublonnees&#39;) }}&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build <span class="at">--full-refresh</span></span>
+<span id="cb23-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref(&#39;int_commandes_dedoublonnees&#39;) }}&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1773,8 +1864,8 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 </div>
 </section>
-<section id="étape-7-en-avait-on-besoin" class="slide level2">
-<h2>Étape 7 : en avait-on besoin ?</h2>
+<section id="étape-8-en-avait-on-besoin" class="slide level2">
+<h2>Étape 8 : en avait-on besoin ?</h2>
 <p>Pour 400 commandes, honnêtement, non. Ce qui fait que les données <strong>s’accumulent</strong>, c’est le script, qui ajoute les lignes dans <code>raw</code>. Avec une simple vue par-dessus, vous auriez exactement les mêmes 400 commandes. L’incrémental ne change pas le résultat, seulement la quantité de travail pour l’obtenir. Souvenez-vous de la progression du chapitre 2 : une vue, puis une table, puis un incrémental <strong>quand la table devient trop longue ou trop chère à construire</strong>.</p>
 <table class="caption-top">
 <colgroup>
@@ -1880,6 +1971,7 @@ Summary: 1 total | 1 success</code></pre>
 <li><strong>Stock</strong>, <strong>flux</strong> ou <strong>delta</strong> : on le demande avant de charger, car le chargement en dépend.</li>
 <li>Un modèle incrémental ne traite que le nouveau. Il est plus rapide, et plus fragile.</li>
 <li>On filtre sur la date d’<strong>arrivée</strong> de la ligne, pas sur la date de l’événement.</li>
+<li>Les colonnes techniques sont en anglais, avec un <code>_</code> devant : <code>_loaded_at</code> pour l’arrivée, <code>_dbt_updated_at</code> pour le calcul.</li>
 <li>Sans <code>unique_key</code>, une mise à jour devient un doublon.</li>
 <li>Un mauvais filtre ne provoque <strong>aucune erreur</strong> : il faut un test qui compare le reçu et le gardé.</li>
 <li>Si le calcul change, <code>--full-refresh</code>.</li>
