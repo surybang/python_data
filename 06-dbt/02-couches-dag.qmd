@@ -102,10 +102,9 @@ Créez le dossier `models/marts/`. La dimension est très simple, elle reprend l
 
 ```sql
 -- models/marts/dim_fournisseurs.sql
-select
-    id_fournisseur,
-    nom_fournisseur,
-    delai_promis_jours
+select id_fournisseur
+     , nom_fournisseur
+     , delai_promis_jours
 from {{ ref('stg_fournisseurs') }}
 ```
 
@@ -117,35 +116,33 @@ with commandes as (
 
     select * from {{ ref('stg_commandes') }}
 
-),
+)
 
-fournisseurs as (
+, fournisseurs as (
 
     select * from {{ ref('dim_fournisseurs') }}
 
-),
+)
 
-jointure as (
+, jointure as (
 
-    select
-        commandes.id_commande,
-        commandes.id_fournisseur,
-        commandes.date_commande,
-        commandes.date_livraison,
-        commandes.quantite,
-        fournisseurs.delai_promis_jours,
-        commandes.date_livraison - commandes.date_commande as delai_reel_jours
+    select commandes.id_commande
+         , commandes.id_fournisseur
+         , commandes.date_commande
+         , commandes.date_livraison
+         , commandes.quantite
+         , fournisseurs.delai_promis_jours
+         , commandes.date_livraison - commandes.date_commande as delai_reel_jours
     from commandes
     left join fournisseurs
         on commandes.id_fournisseur = fournisseurs.id_fournisseur
 
-),
+)
 
-final as (
+, final as (
 
-    select
-        *,
-        delai_reel_jours > delai_promis_jours as est_en_retard
+    select *
+         , delai_reel_jours > delai_promis_jours as est_en_retard
     from jointure
 
 )
@@ -179,22 +176,21 @@ with commandes as (
 
     select * from {{ ref('fct_commandes') }}
 
-),
+)
 
-fournisseurs as (
+, fournisseurs as (
 
     select * from {{ ref('dim_fournisseurs') }}
 
-),
+)
 
-final as (
+, final as (
 
-    select
-        fournisseurs.id_fournisseur,
-        fournisseurs.nom_fournisseur,
-        count(*) as nb_commandes,
-        count_if(commandes.est_en_retard) as nb_retards,
-        round(100.0 * count_if(commandes.est_en_retard) / count(*), 1) as taux_retard_pct
+    select fournisseurs.id_fournisseur
+         , fournisseurs.nom_fournisseur
+         , count(*) as nb_commandes
+         , count_if(commandes.est_en_retard) as nb_retards
+         , round(100.0 * count_if(commandes.est_en_retard) / count(*), 1) as taux_retard_pct
     from commandes
     inner join fournisseurs
         on commandes.id_fournisseur = fournisseurs.id_fournisseur

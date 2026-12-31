@@ -220,11 +220,10 @@ Un **modèle** est un fichier `.sql`. Son nom devient le nom de la table ou de l
 
 ```sql
 -- models/staging/stg_commandes.sql
-select
-    id_commande,
-    id_fournisseur,
-    cast(date_commande as date) as date_commande,
-    quantite
+select id_commande
+     , id_fournisseur
+     , cast(date_commande as date) as date_commande
+     , quantite
 from {{ source('raw', 'commandes') }}
 ```
 
@@ -232,9 +231,8 @@ Celui-là s'appuie sur le premier pour compter les commandes par fournisseur :
 
 ```sql
 -- models/marts/commandes_par_fournisseur.sql
-select
-    id_fournisseur,
-    count(*) as nb_commandes
+select id_fournisseur
+     , count(*) as nb_commandes
 from {{ ref('stg_commandes') }}
 group by id_fournisseur
 ```

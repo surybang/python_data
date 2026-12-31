@@ -273,12 +273,11 @@ Il n'y a eu aucune erreur, et le résultat semblait plausible. C'est pour cela q
 
 ```sql
 -- models/staging/stg_commandes.sql
-select
-    cast(id_commande as integer) as id_commande,
-    id_fournisseur,
-    cast(date_commande as date) as date_commande,
-    cast(date_livraison as date) as date_livraison,
-    cast(quantite as integer) as quantite
+select cast(id_commande as integer) as id_commande
+     , id_fournisseur
+     , cast(date_commande as date) as date_commande
+     , cast(date_livraison as date) as date_livraison
+     , cast(quantite as integer) as quantite
 from {{ source('raw', 'commandes') }}
 ```
 
@@ -388,10 +387,9 @@ Lancez-le seul avec `uv run dbt run -s stg_fournisseurs`, puis affichez-le avec 
 
 ```sql
 -- models/staging/stg_fournisseurs.sql
-select
-    id_fournisseur,
-    nom as nom_fournisseur,
-    cast(delai_promis_jours as integer) as delai_promis_jours
+select id_fournisseur
+     , nom as nom_fournisseur
+     , cast(delai_promis_jours as integer) as delai_promis_jours
 from {{ source('raw', 'fournisseurs') }}
 ```
 
