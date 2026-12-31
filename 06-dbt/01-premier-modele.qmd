@@ -57,9 +57,14 @@ Un projet dbt contient du SQL et du YAML, pas de code Python. Mais dbt s'install
 ```bash
 uv init --bare commandes-dbt
 cd commandes-dbt
-uv add dbt-oss duckdb
+uv add dbt-oss "duckdb<2"
 uv run dbt --version
 ```
+
+:::{.callout-note}
+## Pourquoi `duckdb<2` ?
+Notre script et dbt ouvrent le **même** fichier, chacun avec sa version de DuckDB. Celle de dbt est encore une version 1.x, et elle ne sait pas lire un fichier créé par DuckDB 2. Sans cette limite, vous verriez plus tard l'erreur `Trying to read a database file with version number 999`. Les guillemets sont nécessaires : sans eux, le terminal lirait `<` comme une redirection.
+:::
 
 La dernière commande doit répondre `dbt-oss 2.` suivi du numéro de version.
 
