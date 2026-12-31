@@ -4672,19 +4672,17 @@ z-index: 1000;
 <h2>Un modèle : un fichier, un <code>SELECT</code></h2>
 <p>Un <strong>modèle</strong> est un fichier <code>.sql</code>. Son nom devient le nom de la table ou de la vue créée. Celui-ci nettoie la table brute des commandes :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a aria-label="1"></a><span class="co">-- models/staging/stg_commandes.sql</span></span>
-<span id="cb4-2"><a aria-label="2"></a><span class="kw">select</span></span>
-<span id="cb4-3"><a aria-label="3"></a>    id_commande,</span>
-<span id="cb4-4"><a aria-label="4"></a>    id_fournisseur,</span>
-<span id="cb4-5"><a aria-label="5"></a>    <span class="fu">cast</span>(date_commande <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_commande,</span>
-<span id="cb4-6"><a aria-label="6"></a>    quantite</span>
-<span id="cb4-7"><a aria-label="7"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">&#39;raw&#39;</span>, <span class="st">&#39;commandes&#39;</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a aria-label="2"></a><span class="kw">select</span> id_commande</span>
+<span id="cb4-3"><a aria-label="3"></a>     , id_fournisseur</span>
+<span id="cb4-4"><a aria-label="4"></a>     , <span class="fu">cast</span>(date_commande <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_commande</span>
+<span id="cb4-5"><a aria-label="5"></a>     , quantite</span>
+<span id="cb4-6"><a aria-label="6"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">&#39;raw&#39;</span>, <span class="st">&#39;commandes&#39;</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Celui-là s’appuie sur le premier pour compter les commandes par fournisseur :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb5-1"><a aria-label="1"></a><span class="co">-- models/marts/commandes_par_fournisseur.sql</span></span>
-<span id="cb5-2"><a aria-label="2"></a><span class="kw">select</span></span>
-<span id="cb5-3"><a aria-label="3"></a>    id_fournisseur,</span>
-<span id="cb5-4"><a aria-label="4"></a>    <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> nb_commandes</span>
-<span id="cb5-5"><a aria-label="5"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_commandes&#39;</span>) }}</span>
-<span id="cb5-6"><a aria-label="6"></a><span class="kw">group</span> <span class="kw">by</span> id_fournisseur</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-2"><a aria-label="2"></a><span class="kw">select</span> id_fournisseur</span>
+<span id="cb5-3"><a aria-label="3"></a>     , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> nb_commandes</span>
+<span id="cb5-4"><a aria-label="4"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_commandes&#39;</span>) }}</span>
+<span id="cb5-5"><a aria-label="5"></a><span class="kw">group</span> <span class="kw">by</span> id_fournisseur</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>C’est du SQL ordinaire, à un détail près : le nom de la table est remplacé par une fonction entre doubles accolades.</p>
 <ul>
 <li><code>source()</code> désigne une table <strong>brute</strong>, chargée par un autre outil ;</li>
