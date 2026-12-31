@@ -94,7 +94,7 @@ connexion.execute("""
         date_commande VARCHAR,
         date_livraison VARCHAR,
         quantite VARCHAR,
-        charge_le TIMESTAMP
+        _loaded_at TIMESTAMP
     )
 """)
 connexion.execute(
@@ -116,7 +116,9 @@ connexion.close()
 print(f"{mois} chargé")
 ```
 
-La colonne `charge_le` est la plus importante du chapitre. Elle ne dit rien de la commande, elle dit **quand nous avons reçu la ligne**. Faites-la passer par le staging :
+La colonne `_loaded_at` est la plus importante du chapitre. Elle ne dit rien de la commande, elle dit **quand nous avons reçu la ligne**. C'est une colonne **technique**, et son nom le montre : en anglais, avec un `_` devant. Au premier coup d'œil, on la distingue des colonnes métier.
+
+Faites-la passer par le staging :
 
 ```sql
 -- models/staging/stg_commandes.sql
@@ -125,7 +127,7 @@ select cast(id_commande as integer) as id_commande
      , cast(date_commande as date) as date_commande
      , cast(date_livraison as date) as date_livraison
      , cast(quantite as integer) as quantite
-     , charge_le
+     , _loaded_at
 from {{ source('raw', 'commandes') }}
 ```
 
@@ -141,7 +143,32 @@ uv run python ../scripts/load_data.py septembre
 Oui, et c'est un bon test. Les données sont dans les fichiers CSV, les calculs sont dans git : tout se reconstruit en deux commandes. Si l'idée de supprimer votre base vous inquiète, c'est que quelque chose n'existe **que** dedans. Cela vaut pour votre base de développement, jamais pour une base partagée.
 :::
 
-## Étape 2 : écrire le modèle
+## Étape 2 : préparer les colonnes techniques
+
+`_loaded_at` est remplie par le script, à l'arrivée de la ligne. Deux autres informations sont utiles, et c'est dbt qui les connaît : **quand** la ligne a été calculée, et **par quel lancement**. On voudra les mêmes dans chaque modèle incrémental : c'est un geste technique répété, donc une macro.
+
+```sql
+-- macros/colonnes_techniques.sql
+{% macro colonnes_techniques() %}
+    cast(current_timestamp as timestamp) as _dbt_updated_at
+         , '{{ invocation_id }}' as _dbt_run_id
+{% endmacro %}
+```
+
+`invocation_id` est fourni par dbt : un identifiant unique, différent à chaque lancement.
+
+| Colonne | Remplie par | Répond à |
+|---|---|---|
+| `_loaded_at` | Le script de chargement | Quand avons-nous **reçu** cette ligne ? |
+| `_dbt_updated_at` | dbt | Quand l'avons-nous **calculée** ? |
+| `_dbt_run_id` | dbt | Par quel lancement ? |
+
+:::{.callout-note}
+## Le `_` devant est une convention
+dbt ne l'impose pas, mais elle est répandue : choisissez-la une fois pour toute l'équipe. Attention sur BigQuery, qui réserve quelques préfixes, dont `_TABLE_`, `_FILE_` et `_PARTITION` ([documentation](https://docs.cloud.google.com/bigquery/docs/schemas)).
+:::
+
+## Étape 3 : écrire le modèle
 
 Quel modèle rendre incrémental ? Celui qui fait le plus gros travail sur le plus de lignes. Ici, c'est `int_commandes_dedoublonnees`, qui trie toutes les versions de toutes les commandes :
 
@@ -157,7 +184,7 @@ with commandes as (
 
     select * from {{ ref('stg_commandes') }}
     {% if is_incremental() %}
-    where charge_le > (select max(deja.charge_le) from {{ this }} as deja)
+    where _loaded_at > (select max(deja._loaded_at) from {{ this }} as deja)
     {% endif %}
 
 )
@@ -174,7 +201,7 @@ with commandes as (
     from commandes
     qualify row_number() over (
         partition by id_commande
-        order by charge_le desc, date_livraison desc nulls last
+        order by _loaded_at desc, date_livraison desc nulls last
     ) = 1
 
 )
@@ -186,7 +213,8 @@ with commandes as (
          , dedoublonnees.date_commande
          , dedoublonnees.date_livraison
          , dedoublonnees.quantite
-         , dedoublonnees.charge_le
+         , dedoublonnees._loaded_at
+         , {{ colonnes_techniques() }}
     from dedoublonnees
     left join correspondance
         on dedoublonnees.id_fournisseur = correspondance.ancien_code
@@ -215,8 +243,8 @@ uv run dbt build
 ## Sortie attendue
 
 ```
- Succeeded model dev_fho_intermediate.int_commandes_dedoublonnees (incremental) [12 of 22 in 0.03s]
-    Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [22 of 22 in 0.01s]
+ Succeeded model dev_fho_intermediate.int_commandes_dedoublonnees (incremental) [11 of 22 in 0.02s]
+    Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [20 of 22 in 0.01s]
 ==================== Execution Summary =====================
 Summary: 22 total | 21 success | 1 warn
 ```
@@ -240,7 +268,7 @@ uv run dbt show --inline "select count(*) as nb_lignes, count(distinct id_comman
 ```
 :::
 
-## Étape 3 : charger octobre
+## Étape 4 : charger octobre
 
 ### 🧠 À vous de réfléchir
 
@@ -270,6 +298,32 @@ uv run dbt show --inline "select count(*) as nb_lignes, count(distinct id_comman
 2. 400, et non 430. Les 30 commandes de septembre existaient déjà : elles ont été **mises à jour**, pas ajoutées.
 :::
 
+Les colonnes techniques permettent de voir ce que chaque lancement a touché :
+
+```bash
+uv run dbt show --inline "select _dbt_updated_at, count(*) as nb_lignes from {{ ref('int_commandes_dedoublonnees') }} group by _dbt_updated_at order by _dbt_updated_at"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌────────────────────────────┬───────────┐
+│ _dbt_updated_at            ┆ nb_lignes │
+╞════════════════════════════╪═══════════╡
+│ 2026-12-31T15:59:59.721887 ┆ 170       │
+│ 2026-12-31T16:00:00.945638 ┆ 230       │
+└────────────────────────────┴───────────┘
+```
+:::
+
+170 lignes viennent du premier lancement et n'ont pas été recalculées. Les 230 autres viennent du second. Le jour où un chiffre paraît étrange, c'est par là qu'on commence.
+
+:::{.callout-warning}
+## Ne filtrez pas sur `_dbt_updated_at`
+Pour savoir ce qui est **nouveau**, une seule colonne compte : `_loaded_at`. `_dbt_updated_at` change à chaque calcul, même si la donnée n'a pas bougé. Et dans une **vue**, elle donnerait simplement l'heure à laquelle vous la regardez : gardez-la pour les tables.
+:::
+
 dbt a travaillé en deux temps : il a préparé les 230 lignes dans une table temporaire, puis il les a fusionnées dans la vraie table avec un `merge`. Vous pouvez lire ce qu'il a envoyé dans le dossier `target/run/` :
 
 ```bash
@@ -281,7 +335,7 @@ cat target/run/commandes/models/intermediate/int_commandes_dedoublonnees.sql
 
 ```
     create temporary table
-      "int_commandes_dedoublonnees__dbt_tmp_19b0979e_d056_410c_93b0_ccc123c6ca49"
+      "int_commandes_dedoublonnees__dbt_tmp_637fafe2_20d6_4c6b_bbe9_e786b21deb61"
 
     as (
       -- models/intermediate/int_commandes_dedoublonnees.sql
@@ -290,7 +344,7 @@ with commandes as (
 
     select * from "commandes"."dev_fho_staging"."stg_commandes"
 
-    where charge_le > (select max(deja.charge_le) from "commandes"."dev_fho_intermediate"."int_commandes_dedoublonnees" as deja)
+    where _loaded_at > (select max(deja._loaded_at) from "commandes"."dev_fho_intermediate"."int_commandes_dedoublonnees" as deja)
 
 )
 
@@ -306,7 +360,7 @@ with commandes as (
     from commandes
     qualify row_number() over (
         partition by id_commande
-        order by charge_le desc, date_livraison desc nulls last
+        order by _loaded_at desc, date_livraison desc nulls last
     ) = 1
 
 )
@@ -318,7 +372,11 @@ with commandes as (
          , dedoublonnees.date_commande
          , dedoublonnees.date_livraison
          , dedoublonnees.quantite
-         , dedoublonnees.charge_le
+         , dedoublonnees._loaded_at
+         ,
+    cast(current_timestamp as timestamp) as _dbt_updated_at
+         , '01a2cc9d-73fc-727a-b0f2-f3fcd39eb0bd' as _dbt_run_id
+
     from dedoublonnees
     left join correspondance
         on dedoublonnees.id_fournisseur = correspondance.ancien_code
@@ -331,7 +389,7 @@ select * from final
   ;
 
     MERGE INTO "commandes"."dev_fho_intermediate"."int_commandes_dedoublonnees" AS DBT_INTERNAL_DEST
-        USING "int_commandes_dedoublonnees__dbt_tmp_19b0979e_d056_410c_93b0_ccc123c6ca49" AS DBT_INTERNAL_SOURCE
+        USING "int_commandes_dedoublonnees__dbt_tmp_637fafe2_20d6_4c6b_bbe9_e786b21deb61" AS DBT_INTERNAL_SOURCE
 
         ON (DBT_INTERNAL_SOURCE.id_commande = DBT_INTERNAL_DEST.id_commande)
 
@@ -345,7 +403,7 @@ select * from final
 ```
 :::
 
-## Étape 4 : le casser exprès
+## Étape 5 : le casser exprès
 
 Un modèle incrémental mal écrit ne plante pas, il donne un résultat faux. Mieux vaut l'avoir vu une fois. Cette suite de commandes rejoue l'histoire depuis le début :
 
@@ -410,7 +468,7 @@ Ici, le test `unique` sur `id_commande` échoue et bloque la suite. Sur un modè
 
 Remettez `unique_key` et `merge`, puis rejouez l'histoire une dernière fois.
 
-## Étape 5 : attraper l'erreur silencieuse
+## Étape 6 : attraper l'erreur silencieuse
 
 La clé oubliée se voit, la mauvaise date non. Il manque un test qui compare ce qu'on a **reçu** à ce qu'on a **gardé** :
 
@@ -420,20 +478,20 @@ La clé oubliée se voit, la mauvaise date non. Il manque un test qui compare ce
 with recues as (
 
     select id_commande
-         , max(charge_le) as charge_le
+         , max(_loaded_at) as _loaded_at
     from {{ ref('stg_commandes') }}
     group by id_commande
 
 )
 
 select recues.id_commande
-     , recues.charge_le as recue_le
-     , gardees.charge_le as gardee_le
+     , recues._loaded_at as derniere_version_recue
+     , gardees._loaded_at as version_gardee
 from recues
 left join {{ ref('int_commandes_dedoublonnees') }} as gardees
     on recues.id_commande = gardees.id_commande
-where gardees.charge_le is null
-    or gardees.charge_le < recues.charge_le
+where gardees._loaded_at is null
+    or gardees._loaded_at < recues._loaded_at
 ```
 
 ```bash
@@ -452,7 +510,7 @@ Summary: 1 total | 1 success
 
 Il passe avec le bon filtre. Avec le filtre sur `date_commande`, il aurait trouvé 31 lignes : les 30 livraisons et la commande 205.
 
-## Étape 6 : quand tout reconstruire
+## Étape 7 : quand tout reconstruire
 
 Un modèle incrémental est censé donner le même résultat qu'un calcul complet, en moins cher. L'option `--full-refresh` jette la table et recalcule tout :
 
@@ -487,7 +545,7 @@ Non. Le filtre ne laisse passer que les lignes **nouvellement reçues**. Les anc
 C'est la règle à retenir : dès que le **calcul** change (une formule, une colonne, un seed), il faut un `--full-refresh`. Sinon, la table contient un mélange d'ancien et de nouveau calcul.
 :::
 
-## Étape 7 : en avait-on besoin ?
+## Étape 8 : en avait-on besoin ?
 
 Pour 400 commandes, honnêtement, non. Ce qui fait que les données **s'accumulent**, c'est le script, qui ajoute les lignes dans `raw`. Avec une simple vue par-dessus, vous auriez exactement les mêmes 400 commandes. L'incrémental ne change pas le résultat, seulement la quantité de travail pour l'obtenir. Souvenez-vous de la progression du chapitre 2 : une vue, puis une table, puis un incrémental **quand la table devient trop longue ou trop chère à construire**.
 
@@ -525,6 +583,7 @@ Source : [About incremental strategy](https://docs.getdbt.com/docs/build/increme
 - **Stock**, **flux** ou **delta** : on le demande avant de charger, car le chargement en dépend.
 - Un modèle incrémental ne traite que le nouveau. Il est plus rapide, et plus fragile.
 - On filtre sur la date d'**arrivée** de la ligne, pas sur la date de l'événement.
+- Les colonnes techniques sont en anglais, avec un `_` devant : `_loaded_at` pour l'arrivée, `_dbt_updated_at` pour le calcul.
 - Sans `unique_key`, une mise à jour devient un doublon.
 - Un mauvais filtre ne provoque **aucune erreur** : il faut un test qui compare le reçu et le gardé.
 - Si le calcul change, `--full-refresh`.
