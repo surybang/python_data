@@ -1258,7 +1258,7 @@ margin-right: 0; }
 </div>
 <div class="callout-content">
 <p>Placez-vous dans <code>commandes-dbt/commandes/</code>, avec le chapitre 7 terminé. Relancez cette requête et gardez le résultat sous les yeux, c’est lui qu’il faudra retrouver :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 10 <span class="at">--inline</span> <span class="st">&quot;select * from {{ ref(&#39;dim_fournisseurs_historique&#39;) }} order by id_fournisseur, _valid_from&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 10 <span class="at">--inline</span> <span class="st">&quot;select * from {{ ref(&#39;dim_fournisseurs_histo&#39;) }} order by id_fournisseur, _valid_from&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -1395,7 +1395,7 @@ margin-right: 0; }
 </tbody>
 </table>
 <p>Deux fonctions de fenêtrage suffisent : <code>lag</code> regarde la ligne <strong>précédente</strong>, <code>lead</code> la ligne <strong>suivante</strong>.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb7-1"><a aria-label="1"></a><span class="co">-- models/marts/dim_fournisseurs_historique.sql</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb7-1"><a aria-label="1"></a><span class="co">-- models/marts/dim_fournisseurs_histo.sql</span></span>
 <span id="cb7-2"><a aria-label="2"></a><span class="kw">with</span> photos <span class="kw">as</span> (</span>
 <span id="cb7-3"><a aria-label="3"></a></span>
 <span id="cb7-4"><a aria-label="4"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
@@ -1460,7 +1460,7 @@ margin-right: 0; }
 <span id="cb8-2"><a aria-label="2"></a><span class="kw">select</span> id_fournisseur</span>
 <span id="cb8-3"><a aria-label="3"></a>     , nom_fournisseur</span>
 <span id="cb8-4"><a aria-label="4"></a>     , delai_promis_jours</span>
-<span id="cb8-5"><a aria-label="5"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;dim_fournisseurs_historique&#39;</span>) }}</span>
+<span id="cb8-5"><a aria-label="5"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;dim_fournisseurs_histo&#39;</span>) }}</span>
 <span id="cb8-6"><a aria-label="6"></a>qualify <span class="fu">row_number</span>() <span class="kw">over</span> (</span>
 <span id="cb8-7"><a aria-label="7"></a>    <span class="kw">partition</span> <span class="kw">by</span> id_fournisseur</span>
 <span id="cb8-8"><a aria-label="8"></a>    <span class="kw">order</span> <span class="kw">by</span> _valid_from <span class="kw">desc</span></span>
@@ -1468,7 +1468,7 @@ margin-right: 0; }
 <p>Le snapshot ne sert plus. Supprimez le dossier <code>snapshots/</code>, puis le bloc <code>snapshots:</code> à la fin de <code>dbt_project.yml</code> :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a aria-label="1"></a><span class="fu">rm</span> <span class="at">-r</span> snapshots</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span>
-<span id="cb10-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 10 <span class="at">--inline</span> <span class="st">&quot;select * from {{ ref(&#39;dim_fournisseurs_historique&#39;) }} order by id_fournisseur, _valid_from&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 10 <span class="at">--inline</span> <span class="st">&quot;select * from {{ ref(&#39;dim_fournisseurs_histo&#39;) }} order by id_fournisseur, _valid_from&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1488,7 +1488,7 @@ margin-right: 0; }
 </div>
 </div>
 </div>
-<p>Le même résultat qu’avec le snapshot, à la ligne près. <code>fct_commandes</code> n’a pas bougé d’une virgule : elle lit <code>dim_fournisseurs_historique</code> sans savoir comment elle est fabriquée.</p>
+<p>Le même résultat qu’avec le snapshot, à la ligne près. <code>fct_commandes</code> n’a pas bougé d’une virgule : elle lit <code>dim_fournisseurs_histo</code> sans savoir comment elle est fabriquée.</p>
 </section>
 <section id="étape-4-le-raccourci-qui-ne-marche-pas" class="slide level2">
 <h2>Étape 4 : le raccourci qui ne marche pas</h2>
@@ -1517,7 +1517,7 @@ margin-right: 0; }
 <p>Ce cas arrivera un jour. Autant l’écrire dans un test unitaire, à la fin de <code>_marts.yml</code> :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb13-1"><a aria-label="1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> test_versions_fournisseurs</span></span>
 <span id="cb13-2"><a aria-label="2"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Une valeur qui revient ouvre une nouvelle version, une photo identique n&#39;en ouvre pas.&quot;</span></span>
-<span id="cb13-3"><a aria-label="3"></a><span class="at">    </span><span class="fu">model</span><span class="kw">:</span><span class="at"> dim_fournisseurs_historique</span></span>
+<span id="cb13-3"><a aria-label="3"></a><span class="at">    </span><span class="fu">model</span><span class="kw">:</span><span class="at"> dim_fournisseurs_histo</span></span>
 <span id="cb13-4"><a aria-label="4"></a><span class="at">    </span><span class="fu">given</span><span class="kw">:</span></span>
 <span id="cb13-5"><a aria-label="5"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">input</span><span class="kw">:</span><span class="at"> ref(&#39;stg_fournisseurs&#39;)</span></span>
 <span id="cb13-6"><a aria-label="6"></a><span class="at">        </span><span class="fu">rows</span><span class="kw">:</span></span>
