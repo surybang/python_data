@@ -1,0 +1,439 @@
+---
+title: "Éviter de se répéter : seeds et macros"
+format:
+  html: default
+  revealjs:
+    output-file: 05-seeds-macros-slides.html
+    embed-resources: true
+    scrollable: true
+format-links:
+  - format: revealjs
+    text: "Voir les slides"
+    icon: file-slides
+---
+
+:::{.callout-tip}
+Ce chapitre se suit dans un **terminal**. Ouvrez un service VSCode sur SSP Cloud, puis un terminal (menu *Terminal* → *New Terminal*) 👇
+
+[![Open In SSP Cloud](https://img.shields.io/badge/SSPCloud-Lancer%20VSCode-blue?logo=visualstudiocode)](https://datalab.sspcloud.fr/launcher/ide/vscode-python?autoLaunch=true)
+:::
+
+Le service achats a répondu à votre question sur `F09` : c'est l'**ancien code** de LogiPack, devenu `F05` cet été. Certains bons de commande l'utilisent encore. Vous avez la réponse, reste à la ranger au bon endroit. Ce chapitre présente deux outils pour ne pas écrire la même chose partout : les **seeds** pour les petites listes, les **macros** pour les morceaux de SQL.
+
+:::{.callout-note}
+## Avant de commencer
+Placez-vous dans `commandes-dbt/commandes/`. `uv run dbt build` doit passer, avec deux avertissements : le fournisseur `F09` et la commande 75.
+:::
+
+## Étape 1 : où ranger la réponse ?
+
+Il faut maintenant remplacer `F09` par `F05`.
+
+### 🧠 À vous de réfléchir
+
+Trois propositions :
+
+- **A** : corriger le fichier `commandes.csv` à la main.
+- **B** : écrire `case when id_fournisseur = 'F09' then 'F05' else id_fournisseur end` dans un modèle.
+- **C** : créer une petite table de correspondance, ancien code et nouveau code.
+
+Laquelle tient encore dans six mois, quand trois autres fournisseurs auront changé de code ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+**C.**
+
+- **A** ne tient pas jusqu'au prochain fichier, et plus personne ne saura que la donnée a été modifiée. On ne retouche jamais une source.
+- **B** fonctionne. Mais chaque nouveau code oblige à modifier du SQL, et la liste est cachée au milieu d'un calcul.
+- **C** sépare la **liste** du **calcul**. Un collègue des achats peut relire la liste sans connaître le SQL.
+
+Pour un seul code qui ne bougera plus, B se défend. Dès qu'une liste peut grandir, on la sort du SQL.
+:::
+
+## Étape 2 : créer un seed
+
+Un **seed** est un petit fichier CSV rangé dans le projet, que dbt charge comme une table. Créez le dossier `seeds/` à côté de `models/` :
+
+```bash
+mkdir seeds
+```
+
+Puis le fichier `seeds/correspondance_fournisseurs.csv` :
+
+```
+ancien_code,id_fournisseur
+F09,F05
+```
+
+Donnez-lui son schéma, comme pour les autres couches :
+
+```yaml
+# dbt_project.yml
+name: commandes
+version: "1.0.0"
+profile: commandes
+
+models:
+  commandes:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  commandes:
+    +schema: referentiel
+```
+
+```bash
+uv run dbt seed
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+ Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 1 in 0.01s]
+==================== Execution Summary =====================
+Summary: 1 total | 1 success
+```
+:::
+
+:::{.callout-warning}
+## Un seed n'est pas un outil de chargement
+Les commandes, elles, passent toujours par `load_data.py`. Un seed est fait pour une petite liste **écrite par votre équipe**, qui change rarement et dont on veut garder l'historique dans git : codes, régions, jours fériés. Jamais de données personnelles, puisque tout part dans le dépôt.
+:::
+
+## Étape 3 : utiliser le seed
+
+Un seed s'appelle avec `ref()`, comme un modèle. La correspondance trouve sa place dans la couche intermediate, là où l'on prépare déjà les commandes :
+
+```sql
+-- models/intermediate/int_commandes_dedoublonnees.sql
+with commandes as (
+
+    select * from {{ ref('stg_commandes') }}
+
+)
+
+, correspondance as (
+
+    select * from {{ ref('correspondance_fournisseurs') }}
+
+)
+
+, dedoublonnees as (
+
+    select *
+    from commandes
+    qualify row_number() over (
+        partition by id_commande
+        order by date_livraison desc nulls last
+    ) = 1
+
+)
+
+, final as (
+
+    select dedoublonnees.id_commande
+         , coalesce(correspondance.id_fournisseur, dedoublonnees.id_fournisseur) as id_fournisseur
+         , dedoublonnees.date_commande
+         , dedoublonnees.date_livraison
+         , dedoublonnees.quantite
+    from dedoublonnees
+    left join correspondance
+        on dedoublonnees.id_fournisseur = correspondance.ancien_code
+
+)
+
+select * from final
+```
+
+`coalesce` prend la première valeur présente : le nouveau code s'il existe dans la liste, sinon celui de la commande.
+
+```bash
+uv run dbt build
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+ Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 19 in 0.02s]
+    Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [19 of 19 in 0.01s]
+==================== Execution Summary =====================
+Processed: 6 models | 11 tests | 1 seed | 1 unit test
+Summary: 19 total | 18 success | 1 warn
+```
+:::
+
+L'avertissement sur `F09` a disparu. Le problème n'est plus en attente, donc le test doit redevenir **bloquant**. Dans `_marts.yml`, retirez les deux lignes `config:` et `severity: warn` sous `relationships` :
+
+```{.yaml}
+          - relationships:
+              arguments:
+                to: ref('dim_fournisseurs')
+                field: id_fournisseur
+```
+
+```bash
+uv run dbt build
+uv run dbt show -s performance_fournisseurs
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌────────────────┬─────────────────┬──────────────┬────────────┬────────────┬─────────────────┐
+│ id_fournisseur ┆ nom_fournisseur ┆ nb_commandes ┆ nb_livrees ┆ nb_retards ┆ taux_retard_pct │
+╞════════════════╪═════════════════╪══════════════╪════════════╪════════════╪═════════════════╡
+│ F01            ┆ Acier SA        ┆ 47           ┆ 44         ┆ 5          ┆ 11.4            │
+│ F05            ┆ LogiPack        ┆ 43           ┆ 37         ┆ 9          ┆ 24.3            │
+│ F03            ┆ Plastico        ┆ 37           ┆ 26         ┆ 7          ┆ 26.9            │
+│ F02            ┆ BoisPlus        ┆ 36           ┆ 30         ┆ 12         ┆ 40.0            │
+│ F04            ┆ CartonNord      ┆ 37           ┆ 33         ┆ 2          ┆ 6.1             │
+└────────────────┴─────────────────┴──────────────┴────────────┴────────────┴─────────────────┘
+```
+:::
+
+Les 200 commandes annoncées sont là. Cette fois le total est juste **pour de bonnes raisons**.
+
+### 🧠 À vous de réfléchir
+
+Un collègue ajoute sans regarder une ligne `F09,F02` à la fin du CSV. Que devient la commande 120 ? Qui vous prévient ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+La jointure trouve **deux** correspondances pour `F09`, donc la commande 120 sort en deux exemplaires, un pour `F05` et un pour `F02`. Le test `unique` de `int_commandes_dedoublonnees` échoue et bloque la suite :
+
+```
+    Failed test  unique_int_commandes_dedoublonnees_id_commande (models/intermediate/_intermediate.yml:8:13) [12 of 19 in 0.01s]
+```
+
+Il vous prévient, mais un peu tard : il faut encore remonter jusqu'au CSV.
+:::
+
+Un seed se teste comme un modèle, au plus près de l'erreur. Ajoutez ces tests, et retirez la ligne `F09,F02` si vous avez fait l'essai :
+
+```yaml
+# seeds/_seeds.yml
+seeds:
+  - name: correspondance_fournisseurs
+    description: "Une ligne par ancien code fournisseur, avec le code qui le remplace."
+    columns:
+      - name: ancien_code
+        data_tests:
+          - unique
+          - not_null
+      - name: id_fournisseur
+        data_tests:
+          - not_null
+```
+
+## Étape 4 : ce que dbt envoie vraiment
+
+Vous écrivez `{{ ref() }}` depuis le premier chapitre. Ces doubles accolades ne sont pas du SQL : c'est du **Jinja**, un langage qui fabrique du texte. Regardez le texte fabriqué :
+
+```bash
+uv run dbt compile --inline "select * from {{ ref('dim_fournisseurs') }}"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+Compiled inline node is:
+select * from "commandes"."dev_fho_marts"."dim_fournisseurs"
+```
+:::
+
+| Syntaxe | Rôle | Équivalent Python |
+|---|---|---|
+| `{{ ... }}` | **Écrit** une valeur dans le SQL | `print(...)` |
+| `{% ... %}` | **Fait** quelque chose : boucle, condition, définition | `for`, `if`, `def` |
+| `{# ... #}` | Commentaire, absent du SQL envoyé | `#` |
+
+:::{.callout-important}
+## Deux temps à ne pas confondre
+1. **Compilation** : dbt exécute le Jinja et obtient du SQL.
+2. **Exécution** : la base exécute ce SQL.
+
+Le Jinja ne voit donc jamais vos données. Une condition sur une colonne s'écrit en SQL, avec `case when`.
+:::
+
+## Étape 5 : écrire une macro
+
+Votre responsable veut aussi le **taux de livraison** : la part des commandes déjà livrées. C'est le même calcul que le taux de retard, avec d'autres colonnes : multiplier par 100, diviser sans planter sur zéro, arrondir. Une **macro** l'écrit une seule fois. C'est l'équivalent d'une fonction, mais elle renvoie du texte SQL.
+
+Créez le dossier `macros/` à côté de `models/` :
+
+```sql
+-- macros/pourcentage.sql
+{% macro pourcentage(numerateur, denominateur) %}
+    round(100.0 * ({{ numerateur }}) / nullif({{ denominateur }}, 0), 1)
+{% endmacro %}
+```
+
+Et utilisez-la deux fois :
+
+```sql
+-- models/marts/performance_fournisseurs.sql
+with commandes as (
+
+    select * from {{ ref('fct_commandes') }}
+
+)
+
+, fournisseurs as (
+
+    select * from {{ ref('dim_fournisseurs') }}
+
+)
+
+, final as (
+
+    select fournisseurs.id_fournisseur
+         , fournisseurs.nom_fournisseur
+         , count(*) as nb_commandes
+         , count(commandes.date_livraison) as nb_livrees
+         , count_if(commandes.est_en_retard) as nb_retards
+         , {{ pourcentage('count(commandes.date_livraison)', 'count(*)') }} as taux_livraison_pct
+         , {{ pourcentage(
+               'count_if(commandes.est_en_retard)', 'count(commandes.date_livraison)'
+           ) }} as taux_retard_pct
+    from commandes
+    inner join fournisseurs
+        on commandes.id_fournisseur = fournisseurs.id_fournisseur
+    group by fournisseurs.id_fournisseur, fournisseurs.nom_fournisseur
+
+)
+
+select * from final
+```
+
+```bash
+uv run dbt build -s performance_fournisseurs
+uv run dbt show -s performance_fournisseurs
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌────────────────┬─────────────────┬──────────────┬────────────┬────────────┬────────────────────┬─────────────────┐
+│ id_fournisseur ┆ nom_fournisseur ┆ nb_commandes ┆ nb_livrees ┆ nb_retards ┆ taux_livraison_pct ┆ taux_retard_pct │
+╞════════════════╪═════════════════╪══════════════╪════════════╪════════════╪════════════════════╪═════════════════╡
+│ F05            ┆ LogiPack        ┆ 43           ┆ 37         ┆ 9          ┆ 86.0               ┆ 24.3            │
+│ F01            ┆ Acier SA        ┆ 47           ┆ 44         ┆ 5          ┆ 93.6               ┆ 11.4            │
+│ F02            ┆ BoisPlus        ┆ 36           ┆ 30         ┆ 12         ┆ 83.3               ┆ 40.0            │
+│ F04            ┆ CartonNord      ┆ 37           ┆ 33         ┆ 2          ┆ 89.2               ┆ 6.1             │
+│ F03            ┆ Plastico        ┆ 37           ┆ 26         ┆ 7          ┆ 70.3               ┆ 26.9            │
+└────────────────┴─────────────────┴──────────────┴────────────┴────────────┴────────────────────┴─────────────────┘
+```
+:::
+
+Les taux de retard n'ont pas bougé : c'est ce qu'on attend quand on réorganise du code.
+
+### 🧠 À vous de réfléchir
+
+1. Pourquoi `'count(*)'` est-il entre guillemets ? Que se passerait-il en écrivant `pourcentage(nb_livrees, nb_commandes)`, sans guillemets ?
+2. Dans la macro, à quoi servent les parenthèses autour de `{{ numerateur }}` ? Pensez à `pourcentage('a + b', 'c')`.
+
+Dans le doute, `uv run dbt compile -s performance_fournisseurs` montre le SQL obtenu.
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+1. Sans guillemets, Jinja cherche une **variable Jinja** appelée `nb_livrees`. Elle n'existe pas, et il écrit du vide :
+
+   ```{.sql}
+   round(100.0 * () / nullif(, 0), 1)
+   ```
+
+   La compilation réussit, c'est la base qui refuse. Avec des guillemets, on transmet un **texte** que la macro recopie.
+
+2. Une macro recopie du texte, elle ne calcule rien. Sans parenthèses, `100.0 * a + b` multiplie seulement `a` par 100. Le résultat est faux, sans aucun message d'erreur.
+:::
+
+## Étape 6 : apprendre la macro à SQLFluff
+
+SQLFluff ne connaît pas encore votre macro :
+
+```bash
+uv run sqlfluff lint models
+```
+
+```
+== [models/marts/performance_fournisseurs.sql] FAIL
+L:  21 | P:  15 |  TMP | Undefined jinja template variable: 'pourcentage'
+L:  22 | P:  15 |  TMP | Undefined jinja template variable: 'pourcentage'
+```
+
+Dites-lui où la trouver, en ajoutant une ligne dans `pyproject.toml`. Le chemin part de la racine du projet Python :
+
+```{.toml}
+[tool.sqlfluff.templater.jinja]
+apply_dbt_builtins = true
+load_macros_from_path = "commandes/macros"
+```
+
+```bash
+uv run sqlfluff lint models
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+All Finished!
+```
+:::
+
+## Étape 7 : macro ou pas macro ?
+
+Une macro raccourcit le code, mais oblige le lecteur à ouvrir un second fichier. La règle habituelle est d'attendre d'avoir écrit **trois fois** le même morceau.
+
+### 🧠 À vous de réfléchir
+
+Pour chaque cas : macro, seed, modèle ou rien du tout ?
+
+1. `upper(trim(id_fournisseur))`, utilisé une fois dans `stg_commandes`.
+2. La règle « une commande est en retard si le délai réel dépasse le délai promis », dont trois tableaux ont besoin.
+3. La liste des jours fériés, pour compter les délais en jours ouvrés.
+4. La conversion de centimes en euros, sur douze colonnes de cinq modèles.
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+1. **Rien.** Une seule utilisation, et n'importe qui comprend la ligne.
+2. **Un modèle.** Elle est déjà dans `fct_commandes`, et les trois tableaux lisent la colonne `est_en_retard`. Une règle métier ne doit se calculer qu'une seule fois. Si vous vous retrouvez à la recopier, ou à vous dire « on pourrait en faire une macro, non ? », vous avez sans doute un problème de modélisation : remontez-la dans un modèle que tous les autres lisent. Ici c'est `fct_commandes`. Si plusieurs marts en avaient besoin sans passer par lui, ce serait un modèle `intermediate/`.
+3. **Un seed.** Une petite liste qui change une fois par an.
+4. **Une macro.** Le même geste technique, répété partout.
+
+Et notre `pourcentage` ? Deux utilisations seulement : c'est discutable. Le calcul contient deux pièges, la division par zéro et les parenthèses, et c'est ce qui la justifie.
+:::
+
+:::{.callout-tip}
+## Regardez d'abord dans `dbt_utils`
+Le paquet installé au chapitre précédent contient aussi des macros, par exemple `safe_divide` pour diviser sans planter sur zéro. La liste est dans [sa documentation](https://github.com/dbt-labs/dbt-utils).
+:::
+
+:::{.callout-important}
+## À retenir
+- Un **seed** est une petite liste CSV écrite par l'équipe et versionnée dans git. Pas un moyen de charger des données.
+- On ne corrige jamais une source à la main.
+- Un seed se teste comme un modèle : un doublon dans la liste multiplie les lignes à la jointure.
+- Quand un problème est résolu, son test redevient **bloquant**.
+- Jinja s'exécute **avant** le SQL et ne voit pas les données.
+- Une macro renvoie du **texte** : arguments entre guillemets, parenthèses autour des paramètres.
+- Une règle métier va dans un **modèle**, un geste technique répété va dans une **macro**.
+- En cas de doute, `dbt compile` montre le SQL envoyé.
+:::

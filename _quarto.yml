@@ -84,6 +84,8 @@ website:
             href: 06-dbt/03-tests.qmd
           - text: "Tests avancés"
             href: 06-dbt/04-tests-avances.qmd
+          - text: "Seeds et macros"
+            href: 06-dbt/05-seeds-macros.qmd
       - section: "Cloud"
         href: 07-Cloud/index.qmd
         contents:
