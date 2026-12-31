@@ -82,6 +82,8 @@ website:
             href: 06-dbt/02-couches-dag.qmd
           - text: "Tests"
             href: 06-dbt/03-tests.qmd
+          - text: "Tests avancés"
+            href: 06-dbt/04-tests-avances.qmd
       - section: "Cloud"
         href: 07-Cloud/index.qmd
         contents:

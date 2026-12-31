@@ -61,7 +61,7 @@ Il est pourtant faux. Quatre commandes posent problème, et les erreurs **se com
 
 ## Étape 2 : dire à dbt ce qui doit être vrai
 
-Un test de données est une affirmation : « cette colonne ne contient pas de doublon ». On les déclare à côté des modèles :
+Un test de données est une affirmation : « cette colonne ne contient pas de doublon ». On les déclare à côté des modèles, dans un **nouveau** fichier `_staging.yml` :
 
 ```yaml
 # models/staging/_staging.yml
@@ -192,12 +192,11 @@ Changer le grain d'une table est une vraie étape de préparation. C'est le rôl
 
 ```sql
 -- models/intermediate/int_commandes_dedoublonnees.sql
-select
-    id_commande,
-    id_fournisseur,
-    date_commande,
-    date_livraison,
-    quantite
+select id_commande
+     , id_fournisseur
+     , date_commande
+     , date_livraison
+     , quantite
 from {{ ref('stg_commandes') }}
 qualify row_number() over (
     partition by id_commande
@@ -324,11 +323,7 @@ Deux lignes, deux causes différentes. Que faites-vous pour chacune ?
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
 
-- **`  f03`** est une erreur de saisie : des espaces et une minuscule. On sait la corriger sans risque, et c'est le travail du **staging**. Dans `stg_commandes.sql`, remplacez `id_fournisseur` par :
-
-  ```{.sql}
-  upper(trim(id_fournisseur)) as id_fournisseur,
-  ```
+- **`  f03`** est une erreur de saisie : des espaces et une minuscule. On sait la corriger sans risque, et c'est le travail du **staging**.
 
 - **`F09`** n'existe pas dans le référentiel. Est-ce une faute de frappe pour `F02` ? Un nouveau fournisseur ? On n'en sait rien, et **on n'invente pas**. On pose la question au service achats.
 
@@ -336,6 +331,12 @@ Voilà pourquoi le total de l'étape 1 tombait juste : deux doublons en trop, et
 
 Souvenez-vous du `left join` du chapitre 2 : grâce à lui, ces commandes étaient encore dans `fct_commandes`, donc visibles.
 :::
+
+Corrigez la faute de frappe dans `stg_commandes.sql`, en remplaçant la ligne `id_fournisseur` :
+
+```{.sql}
+     , upper(trim(id_fournisseur)) as id_fournisseur
+```
 
 En attendant la réponse sur `F09`, faut-il bloquer tout le tableau pour une commande sur 200 ? On peut transformer l'échec en **avertissement** :
 
@@ -356,7 +357,7 @@ models:
 ```
 
 :::{.callout-warning}
-## `warn` n'est pas là que pour faire jolie dans votre terminal
+## `warn` n'est pas là que pour faire joli dans votre terminal
 Un avertissement que personne ne lit ne sert à rien. Utilisez-le pour un problème **connu**, en attente d'une réponse, et notez à qui vous l'avez signalé.
 :::
 
@@ -407,88 +408,7 @@ uv run dbt show -s assert_livraison_apres_commande
 
 La commande 75 a été livrée deux jours **avant** d'être passée. Son délai est négatif, donc elle compte comme « à l'heure ». Là encore, seul le service achats connaît la bonne date.
 
-## Étape 7 : tester la logique
-
-Jusqu'ici, on a testé les **données**. Mais notre calcul est-il juste ? Livré exactement au délai promis, est-on en retard ? Un **test unitaire** répond avec quelques lignes inventées et le résultat attendu :
-
-```yaml
-# models/marts/_marts.yml
-models:
-  - name: fct_commandes
-    description: "Une ligne par commande, avec son délai et son retard."
-    columns:
-      - name: id_fournisseur
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_fournisseurs')
-                field: id_fournisseur
-              config:
-                severity: warn
-
-unit_tests:
-  - name: test_calcul_du_retard
-    description: "On est en retard à partir du lendemain du délai promis."
-    model: fct_commandes
-    given:
-      - input: ref('int_commandes_dedoublonnees')
-        rows:
-          - {id_commande: 1, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: 2026-09-04}
-          - {id_commande: 2, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: 2026-09-05}
-          - {id_commande: 3, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: null}
-      - input: ref('dim_fournisseurs')
-        rows:
-          - {id_fournisseur: F01, delai_promis_jours: 3}
-    expect:
-      rows:
-        - {id_commande: 1, est_en_retard: false}
-        - {id_commande: 2, est_en_retard: true}
-        - {id_commande: 3, est_en_retard: null}
-```
-
-```bash
-uv run dbt test -s test_calcul_du_retard
-```
-
-:::{.callout-note collapse="true" icon=false}
-## Sortie attendue
-
-```
-    Passed unit_test dev_fho_marts_dbt_test__audit.test_calcul_du_retard [1 of 1 in 0.12s]
-==================== Execution Summary =====================
-Summary: 1 total | 1 success
-```
-:::
-
-| | Test de données | Test unitaire |
-|---|---|---|
-| Vérifie | Les données d'aujourd'hui | Le calcul |
-| Tourne sur | Les vraies tables | Des lignes inventées |
-| Échoue quand | Une donnée arrive mal formée | Quelqu'un casse la formule |
-
-### 🧠 À vous de réfléchir
-
-Remplacez `>` par `>=` dans `fct_commandes.sql` et relancez le test unitaire. Lequel des trois cas change ? Un test de données l'aurait-il vu ?
-
-:::{.callout-tip collapse="true"}
-## 💡 Voir la solution
-
-```
-+-------------+---------------+
-| id_commande | est_en_retard |
-+-------------+---------------+
-| 1           | false -> true |
-| 2           | true          |
-| 3           | NULL          |
-+-------------+---------------+
-```
-
-La commande 1, livrée pile au délai promis, devient un retard. Aucun test de données ne l'aurait signalé : `est_en_retard` contient toujours des valeurs valables, elles sont juste fausses.
-
-Remettez `>` avant de continuer.
-:::
-
-## Étape 8 : à vous de jouer
+## Étape 7 : à vous de jouer
 
 Il reste un piège, dans `performance_fournisseurs` cette fois. Le taux de retard divise par `count(*)`, donc par **toutes** les commandes, y compris celles qui ne sont pas encore livrées. Une commande en cours compte comme ponctuelle, et le taux est trop bas.
 
@@ -507,26 +427,25 @@ with commandes as (
 
     select * from {{ ref('fct_commandes') }}
 
-),
+)
 
-fournisseurs as (
+, fournisseurs as (
 
     select * from {{ ref('dim_fournisseurs') }}
 
-),
+)
 
-final as (
+, final as (
 
-    select
-        fournisseurs.id_fournisseur,
-        fournisseurs.nom_fournisseur,
-        count(*) as nb_commandes,
-        count(commandes.date_livraison) as nb_livrees,
-        count_if(commandes.est_en_retard) as nb_retards,
-        round(
-            100.0 * count_if(commandes.est_en_retard)
-            / nullif(count(commandes.date_livraison), 0), 1
-        ) as taux_retard_pct
+    select fournisseurs.id_fournisseur
+         , fournisseurs.nom_fournisseur
+         , count(*) as nb_commandes
+         , count(commandes.date_livraison) as nb_livrees
+         , count_if(commandes.est_en_retard) as nb_retards
+         , round(
+               100.0 * count_if(commandes.est_en_retard)
+               / nullif(count(commandes.date_livraison), 0), 1
+           ) as taux_retard_pct
     from commandes
     inner join fournisseurs
         on commandes.id_fournisseur = fournisseurs.id_fournisseur
@@ -552,61 +471,7 @@ select * from final
 Le total fait 199 commandes, et on sait dire pourquoi : il manque celle de `F09`.
 :::
 
-## Étape 9 : vérifier l'écriture avec SQLFluff
-
-Les tests vérifient les données et les calculs. Un **linter** vérifie la façon d'écrire : majuscules, indentation, alias oubliés. À plusieurs sur un projet, il évite de débattre de style à chaque relecture. Pour le SQL, l'outil le plus courant est **SQLFluff** :
-
-```bash
-uv add --dev sqlfluff
-```
-
-`--dev` le range parmi les outils de développement : utile pour écrire le projet, inutile pour le faire tourner. Créez sa configuration dans `commandes/` :
-
-```ini
-[sqlfluff]
-dialect = duckdb
-templater = jinja
-max_line_length = 100
-exclude_rules = ST06
-
-[sqlfluff:templater:jinja]
-apply_dbt_builtins = True
-
-[sqlfluff:rules:capitalisation.keywords]
-capitalisation_policy = lower
-```
-
-- `apply_dbt_builtins` lui apprend à lire `ref()` et `source()` ;
-- `exclude_rules` désactive une règle, ici celle qui voudrait changer l'ordre de nos colonnes ;
-- `capitalisation_policy` impose les mots-clés en minuscules.
-
-Ces choix se discutent une fois en équipe, puis l'outil les applique.
-
-```bash
-uv run sqlfluff lint models
-```
-
-:::{.callout-note collapse="true" icon=false}
-## Sortie attendue
-
-```
-All Finished!
-```
-:::
-
-Aucune remarque. Écrivez maintenant un `SELECT` en majuscules dans un modèle et relancez :
-
-```
-== [models/marts/dim_fournisseurs.sql] FAIL
-L:   2 | P:   1 | CP01 | Keywords must be lower case. [capitalisation.keywords]
-```
-
-Pour chaque problème, il indique le fichier, la ligne et la règle. `uv run sqlfluff fix models` corrige ce qui peut l'être automatiquement : relisez toujours ses changements.
-
-:::{.callout-note}
-## Et `dbt lint` ?
-dbt v2 a son propre linter, `dbt lint`, mais seulement dans la distribution complète `dbt`. Avec `dbt-oss`, on utilise SQLFluff. Évitez le paquet `sqlfluff-templater-dbt`, conseillé dans beaucoup de tutoriels : il installe dbt v1 dans votre projet.
-:::
+Vos données sont maintenant sous surveillance. Mais rien ne dit encore que vos **calculs** sont justes, et vous avez écrit chaque règle à la main. C'est l'objet du chapitre suivant.
 
 :::{.callout-important}
 ## À retenir
@@ -616,5 +481,5 @@ dbt v2 a son propre linter, `dbt lint`, mais seulement dans la distribution comp
 - Un test qui échoue pose d'abord une question : le grain est-il celui que je crois ?
 - On corrige ce qu'on sait corriger, on **demande** pour le reste. On n'invente pas une donnée.
 - `severity: warn` signale sans bloquer, pour un problème connu.
-- Un test de données vérifie les **données**, un test unitaire vérifie le **calcul**, un linter vérifie l'**écriture**.
+- Une règle propre à votre métier s'écrit comme une requête, dans `tests/`, qui renvoie les lignes fautives.
 :::

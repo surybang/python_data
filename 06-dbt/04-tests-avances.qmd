@@ -1,0 +1,395 @@
+---
+title: "Aller plus loin avec les tests"
+format:
+  html: default
+  revealjs:
+    output-file: 04-tests-avances-slides.html
+    embed-resources: true
+    scrollable: true
+format-links:
+  - format: revealjs
+    text: "Voir les slides"
+    icon: file-slides
+---
+
+:::{.callout-tip}
+Ce chapitre se suit dans un **terminal**. Ouvrez un service VSCode sur SSP Cloud, puis un terminal (menu *Terminal* → *New Terminal*) 👇
+
+[![Open In SSP Cloud](https://img.shields.io/badge/SSPCloud-Lancer%20VSCode-blue?logo=visualstudiocode)](https://datalab.sspcloud.fr/launcher/ide/vscode-python?autoLaunch=true)
+:::
+
+Au chapitre précédent, vous avez utilisé les tests fournis par dbt et écrit une règle à la main. Ce chapitre ajoute quatre outils : tester un **calcul**, créer un test **réutilisable**, profiter de ceux que la communauté a déjà écrits, et vérifier l'**écriture** de votre SQL.
+
+:::{.callout-note}
+## Avant de commencer
+Placez-vous dans `commandes-dbt/commandes/`. `uv run dbt build` doit passer, avec deux avertissements : le fournisseur `F09` et la commande 75.
+:::
+
+## Étape 1 : tester un calcul
+
+Livré exactement au délai promis, est-on en retard ? Un **test unitaire** répond avec quelques lignes inventées et le résultat attendu :
+
+```yaml
+# models/marts/_marts.yml
+models:
+  - name: fct_commandes
+    description: "Une ligne par commande, avec son délai et son retard."
+    columns:
+      - name: id_fournisseur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_fournisseurs')
+                field: id_fournisseur
+              config:
+                severity: warn
+
+unit_tests:
+  - name: test_calcul_du_retard
+    description: "On est en retard à partir du lendemain du délai promis."
+    model: fct_commandes
+    given:
+      - input: ref('int_commandes_dedoublonnees')
+        rows:
+          - {id_commande: 1, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: 2026-09-04}
+          - {id_commande: 2, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: 2026-09-05}
+          - {id_commande: 3, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: null}
+      - input: ref('dim_fournisseurs')
+        rows:
+          - {id_fournisseur: F01, delai_promis_jours: 3}
+    expect:
+      rows:
+        - {id_commande: 1, est_en_retard: false}
+        - {id_commande: 2, est_en_retard: true}
+        - {id_commande: 3, est_en_retard: null}
+```
+
+```bash
+uv run dbt test -s test_calcul_du_retard
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+    Passed unit_test dev_fho_marts_dbt_test__audit.test_calcul_du_retard [1 of 1 in 0.08s]
+==================== Execution Summary =====================
+Summary: 1 total | 1 success
+```
+:::
+
+| | Test de données | Test unitaire |
+|---|---|---|
+| Vérifie | Les données d'aujourd'hui | Le calcul |
+| Tourne sur | Les vraies tables | Des lignes inventées |
+| Échoue quand | Une donnée arrive mal formée | Quelqu'un casse la formule |
+
+### 🧠 À vous de réfléchir
+
+Remplacez `>` par `>=` dans `fct_commandes.sql` et relancez le test unitaire. Lequel des trois cas change ? Un test de données l'aurait-il vu ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+```
++-------------+---------------+
+| id_commande | est_en_retard |
++-------------+---------------+
+| 1           | false -> true |
+| 2           | true          |
+| 3           | NULL          |
++-------------+---------------+
+```
+
+La commande 1, livrée pile au délai promis, devient un retard. Aucun test de données ne l'aurait signalé : `est_en_retard` contient toujours des valeurs valables, elles sont juste fausses.
+
+Remettez `>` avant de continuer.
+:::
+
+## Étape 2 : créer un test réutilisable
+
+Une quantité doit être positive. Un délai promis aussi. On pourrait écrire deux requêtes dans `tests/`, presque identiques. Mieux : un **test générique**, que l'on applique ensuite à n'importe quelle colonne, comme `unique` ou `not_null`.
+
+Il se range dans `tests/generic/` :
+
+```sql
+-- tests/generic/positif.sql
+{% test positif(model, column_name) %}
+
+select *
+from {{ model }}
+where {{ column_name }} <= 0
+
+{% endtest %}
+```
+
+C'est toujours une requête qui cherche les lignes **fautives**. La différence tient aux deux paramètres, que dbt remplit pour vous : `model` est le modèle testé, `column_name` la colonne. Si vous connaissez les fonctions Python, c'est la même idée : on écrit une fois, on réutilise partout.
+
+On l'appelle par son nom dans le YAML :
+
+```yaml
+# models/staging/_staging.yml
+models:
+  - name: stg_commandes
+    description: "Une ligne par version reçue d'une commande."
+    columns:
+      - name: id_commande
+        data_tests:
+          - not_null
+      - name: quantite
+        data_tests:
+          - not_null
+          - positif
+
+  - name: stg_fournisseurs
+    description: "Une ligne par fournisseur."
+    columns:
+      - name: id_fournisseur
+        data_tests:
+          - unique
+          - not_null
+      - name: delai_promis_jours
+        data_tests:
+          - positif
+```
+
+```bash
+uv run dbt test -s staging
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+    Passed test  not_null_stg_commandes_quantite [5 of 6 in 0.05s]
+    Passed test  not_null_stg_fournisseurs_id_fournisseur [4 of 6 in 0.05s]
+    Passed test  unique_stg_fournisseurs_id_fournisseur [1 of 6 in 0.06s]
+    Passed test  positif_stg_fournisseurs_delai_promis_jours [2 of 6 in 0.06s]
+    Passed test  not_null_stg_commandes_id_commande [6 of 6 in 0.06s]
+    Passed test  positif_stg_commandes_quantite [3 of 6 in 0.06s]
+==================== Execution Summary =====================
+Summary: 6 total | 6 success
+```
+:::
+
+### 🧠 À vous de réfléchir
+
+Une colonne `quantite` vide (`NULL`) serait-elle détectée par le test `positif` ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Non. En SQL, `NULL <= 0` ne vaut ni vrai ni faux, mais « inconnu », et `where` ne garde que ce qui est vrai. La ligne passerait inaperçue.
+
+C'est pour cela que `quantite` porte **deux** tests, `not_null` et `positif`. Chacun répond à une seule question.
+:::
+
+| | Test personnalisé (`tests/`) | Test générique (`tests/generic/`) |
+|---|---|---|
+| Porte sur | Un cas précis | N'importe quel modèle ou colonne |
+| On l'appelle | Il se lance tout seul | Par son nom, dans le YAML |
+| Exemple | Livraison après commande | Valeur positive |
+
+## Étape 3 : utiliser un paquet, `dbt_utils`
+
+D'autres ont eu les mêmes besoins avant vous. Le paquet **`dbt_utils`**, maintenu par dbt Labs, regroupe des tests et des macros prêts à l'emploi. On le déclare dans `packages.yml`, à côté de `dbt_project.yml` :
+
+```yaml
+# packages.yml
+packages:
+  - package: dbt-labs/dbt_utils
+    version: [">=1.3.0", "<2.0.0"]
+```
+
+```bash
+uv run dbt deps
+```
+
+dbt télécharge le paquet dans `dbt_packages/`, déjà ignoré par git, et note la version exacte dans `package-lock.yml`. Ce second fichier se versionne, comme `uv.lock`.
+
+Trois tests utiles pour commencer :
+
+| Test | Vérifie que... |
+|---|---|
+| `accepted_range` | une valeur est comprise entre un minimum et un maximum |
+| `expression_is_true` | une condition est vraie sur chaque ligne |
+| `unique_combination_of_columns` | plusieurs colonnes, **ensemble**, forment une clé unique |
+
+On les appelle avec le nom du paquet devant. Appliquons les deux premiers à `fct_commandes` :
+
+```yaml
+# models/marts/_marts.yml
+models:
+  - name: fct_commandes
+    description: "Une ligne par commande, avec son délai et son retard."
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "date_livraison >= date_commande"
+          config:
+            severity: warn
+    columns:
+      - name: id_fournisseur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_fournisseurs')
+                field: id_fournisseur
+              config:
+                severity: warn
+      - name: quantite
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 500
+
+unit_tests:
+  - name: test_calcul_du_retard
+    description: "On est en retard à partir du lendemain du délai promis."
+    model: fct_commandes
+    given:
+      - input: ref('int_commandes_dedoublonnees')
+        rows:
+          - {id_commande: 1, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: 2026-09-04}
+          - {id_commande: 2, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: 2026-09-05}
+          - {id_commande: 3, id_fournisseur: F01, date_commande: 2026-09-01, date_livraison: null}
+      - input: ref('dim_fournisseurs')
+        rows:
+          - {id_fournisseur: F01, delai_promis_jours: 3}
+    expect:
+      rows:
+        - {id_commande: 1, est_en_retard: false}
+        - {id_commande: 2, est_en_retard: true}
+        - {id_commande: 3, est_en_retard: null}
+```
+
+Le premier porte sur **deux** colonnes à la fois : il se place donc au niveau du modèle, pas sous une colonne.
+
+```bash
+uv run dbt test -s fct_commandes
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+    Passed test  dbt_utils_accepted_range_fct_commandes_quantite__500__1 [3 of 5 in 0.05s]
+    Warned test  assert_livraison_apres_commande (tests/assert_livraison_apres_commande.sql) [4 of 5 in 0.05s]
+    Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [2 of 5 in 0.05s]
+    Warned test  relationships_fct_commandes_id_fournisseur__id_fournisseur__ref_dim_fournisseurs_ (models/marts/_marts.yml:14:13) [1 of 5 in 0.05s]
+    Passed unit_test dev_fho_marts_dbt_test__audit.test_calcul_du_retard [5 of 5 in 0.07s]
+==================== Execution Summary =====================
+Summary: 5 total | 2 success | 3 warn
+```
+:::
+
+### 🧠 À vous de réfléchir
+
+Regardez les avertissements. Deux tests signalent la même commande. Lesquels ? Que faut-il faire ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+`expression_is_true` et notre `assert_livraison_apres_commande` posent la même question, et trouvent tous les deux la commande 75. On en garde **un seul** : deux alarmes pour un même problème, et on finit par n'en écouter aucune.
+
+La version du paquet est plus courte et visible à côté du modèle : supprimez `tests/assert_livraison_apres_commande.sql`.
+
+La leçon vaut pour tous les projets : avant d'écrire un test, on regarde s'il existe déjà.
+:::
+
+:::{.callout-warning}
+## Un paquet est une dépendance
+Il faut le mettre à jour, et il peut changer. Pour un seul test de trois lignes, l'écrire soi-même se défend. Pour cinq tests et des macros, le paquet est rentable.
+:::
+
+## Étape 4 : choisir quoi tester
+
+On peut tout tester. Ce n'est pas une bonne idée : un projet avec 400 tests dont 60 échouent chaque matin n'est plus surveillé par personne.
+
+### 🧠 À vous de réfléchir
+
+Une nouvelle table arrive : une ligne **par fournisseur et par mois**, avec le nombre de commandes et le taux de retard. Vous n'avez droit qu'à **trois** tests. Lesquels ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Une réponse possible :
+
+1. **`unique_combination_of_columns`** sur le fournisseur et le mois. C'est le grain de la table. `unique` sur une seule des deux colonnes échouerait, puisque chaque fournisseur revient tous les mois.
+2. **`not_null`** sur le fournisseur : une ligne sans fournisseur est inutilisable.
+3. **`accepted_range`** entre 0 et 100 sur le taux : une valeur en dehors révèle une erreur de calcul.
+
+La méthode générale : d'abord le **grain**, puis les **liens** entre tables, puis ce qui serait **grave** si c'était faux. Le reste s'ajoute après chaque incident : quand un bug passe, on écrit le test qui l'aurait attrapé.
+:::
+
+## Étape 5 : vérifier l'écriture avec SQLFluff
+
+Les tests vérifient les données et les calculs. Un **linter** vérifie la façon d'écrire : majuscules, indentation, alias oubliés. À plusieurs sur un projet, il évite de débattre de style à chaque relecture. Pour le SQL, l'outil le plus courant est **SQLFluff** :
+
+```bash
+uv add --dev sqlfluff
+```
+
+`--dev` le range parmi les outils de développement : utile pour écrire le projet, inutile pour le faire tourner. Sa configuration s'ajoute à la fin du `pyproject.toml`, à la racine du projet Python :
+
+```toml
+[tool.sqlfluff.core]
+dialect = "duckdb"
+templater = "jinja"
+max_line_length = 100
+exclude_rules = "ST06, LT02, LT09"
+
+[tool.sqlfluff.templater.jinja]
+apply_dbt_builtins = true
+
+[tool.sqlfluff.layout.type.comma]
+line_position = "leading"
+
+[tool.sqlfluff.rules."capitalisation.keywords"]
+capitalisation_policy = "lower"
+```
+
+- `apply_dbt_builtins` lui apprend à lire `ref()` et `source()` ;
+- `exclude_rules` désactive des règles : `ST06` voudrait changer l'ordre de nos colonnes, `LT02` et `LT09` imposeraient une autre indentation que la nôtre. En contrepartie, SQLFluff ne vérifie plus l'indentation ;
+- `line_position = leading` impose la virgule en début de ligne ;
+- `capitalisation_policy` impose les mots-clés en minuscules.
+
+Ces choix se discutent une fois en équipe, puis l'outil les applique.
+
+```bash
+uv run sqlfluff lint models
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+All Finished!
+```
+:::
+
+Aucune remarque. Écrivez maintenant un `SELECT` en majuscules dans un modèle et relancez :
+
+```
+== [models/marts/dim_fournisseurs.sql] FAIL
+L:   2 | P:   1 | CP01 | Keywords must be lower case. [capitalisation.keywords]
+```
+
+Pour chaque problème, il indique le fichier, la ligne et la règle. `uv run sqlfluff fix models` corrige ce qui peut l'être automatiquement : relisez toujours ses changements.
+
+:::{.callout-note}
+## Et `dbt lint` ?
+dbt v2 a son propre linter, `dbt lint`, mais seulement dans la distribution complète `dbt`. Avec `dbt-oss`, on utilise SQLFluff. Vous croiserez aussi sa configuration dans un fichier `.sqlfluff` : le contenu est le même, choisissez l'un ou l'autre. Évitez le paquet `sqlfluff-templater-dbt`, conseillé dans beaucoup de tutoriels : il installe dbt v1 dans votre projet.
+:::
+
+:::{.callout-important}
+## À retenir
+- Un test de données vérifie les **données**, un test unitaire vérifie le **calcul**, un linter vérifie l'**écriture**.
+- Un **test générique** s'écrit une fois dans `tests/generic/` et s'applique à toutes les colonnes.
+- `NULL` échappe à la plupart des conditions : `not_null` reste nécessaire à côté.
+- `dbt_utils` fournit des tests prêts à l'emploi. On regarde s'il existe déjà avant d'écrire le sien.
+- `packages.yml` déclare les paquets, `dbt deps` les installe, `package-lock.yml` fige les versions.
+- On teste d'abord le grain, puis les liens, puis ce qui serait grave.
+- Peu de tests que l'on suit valent mieux que beaucoup que l'on ignore.
+:::
