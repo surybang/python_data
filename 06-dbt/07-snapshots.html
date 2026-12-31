@@ -85,9 +85,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9c877e827a7ee4c9d6bcff7565ffa54a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-d17f80daffbb50a2b07b9b76ebf04340.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-9c877e827a7ee4c9d6bcff7565ffa54a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-2ff59329e8a3066413da906e7efc7ac6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-b24e927512724293c4dd0b5f2ee3b708.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-2ff59329e8a3066413da906e7efc7ac6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -791,8 +791,8 @@ Tip
 <tr class="header">
 <th>id_fournisseur</th>
 <th>delai_promis_jours</th>
-<th>valide_du</th>
-<th>valide_au</th>
+<th>_valid_from</th>
+<th>_valid_to</th>
 </tr>
 </thead>
 <tbody>
@@ -1002,9 +1002,9 @@ Tip
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> id_fournisseur</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>     , nom_fournisseur</span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>     , delai_promis_jours</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>     , dbt_valid_from <span class="kw">as</span> valide_du</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">coalesce</span>(dbt_valid_to, <span class="fu">cast</span>(<span class="st">'9999-12-31'</span> <span class="kw">as</span> <span class="dt">date</span>)) <span class="kw">as</span> valide_au</span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>     , dbt_valid_to <span class="kw">is</span> <span class="kw">null</span> <span class="kw">as</span> est_actuel</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>     , dbt_valid_from <span class="kw">as</span> _valid_from</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">coalesce</span>(dbt_valid_to, <span class="fu">cast</span>(<span class="st">'9999-12-31'</span> <span class="kw">as</span> <span class="dt">date</span>)) <span class="kw">as</span> _valid_to</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>     , dbt_valid_to <span class="kw">is</span> <span class="kw">null</span> <span class="kw">as</span> _is_current</span>
 <span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">'snap_fournisseurs'</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Remplacer la date vide par une date très lointaine simplifie les comparaisons. <code>dim_fournisseurs</code> ne change pas : elle décrit toujours les fournisseurs <strong>d’aujourd’hui</strong>.</p>
 <p>Dans <code>fct_commandes</code>, chaque commande doit maintenant trouver le délai valable <strong>le jour où elle a été passée</strong> :</p>
@@ -1033,8 +1033,8 @@ Tip
 <span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">from</span> commandes</span>
 <span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">left</span> <span class="kw">join</span> fournisseurs</span>
 <span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">on</span> commandes.id_fournisseur <span class="op">=</span> fournisseurs.id_fournisseur</span>
-<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>        <span class="kw">and</span> commandes.date_commande <span class="op">&gt;=</span> fournisseurs.valide_du</span>
-<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a>        <span class="kw">and</span> commandes.date_commande <span class="op">&lt;</span> fournisseurs.valide_au</span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>        <span class="kw">and</span> commandes.date_commande <span class="op">&gt;=</span> fournisseurs._valid_from</span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a>        <span class="kw">and</span> commandes.date_commande <span class="op">&lt;</span> fournisseurs._valid_to</span>
 <span id="cb14-28"><a href="#cb14-28" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-29"><a href="#cb14-29" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb14-30"><a href="#cb14-30" aria-hidden="true" tabindex="-1"></a></span>
@@ -1055,7 +1055,7 @@ Tip
 <span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">data_tests</span><span class="kw">:</span></span>
 <span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">dbt_utils.unique_combination_of_columns</span><span class="kw">:</span></span>
 <span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">arguments</span><span class="kw">:</span></span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">combination_of_columns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">id_fournisseur</span><span class="kw">,</span><span class="at"> valide_du</span><span class="kw">]</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">combination_of_columns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">id_fournisseur</span><span class="kw">,</span><span class="at"> _valid_from</span><span class="kw">]</span></span>
 <span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> fct_commandes</span></span>
 <span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Une ligne par commande, avec son délai et son retard."</span></span>
@@ -1098,8 +1098,8 @@ Tip
 <span id="cb15-48"><a href="#cb15-48" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_commande</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span><span class="kw">,</span><span class="at"> </span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F01</span><span class="kw">,</span><span class="at"> </span><span class="fu">date_commande</span><span class="kw">:</span><span class="at"> 2026-10-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">date_livraison</span><span class="kw">:</span><span class="at"> 2026-10-07</span><span class="kw">}</span></span>
 <span id="cb15-49"><a href="#cb15-49" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">input</span><span class="kw">:</span><span class="at"> ref('dim_fournisseurs_historique')</span></span>
 <span id="cb15-50"><a href="#cb15-50" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">rows</span><span class="kw">:</span></span>
-<span id="cb15-51"><a href="#cb15-51" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F01</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">3</span><span class="kw">,</span><span class="at"> </span><span class="fu">valide_du</span><span class="kw">:</span><span class="at"> 2026-09-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">valide_au</span><span class="kw">:</span><span class="at"> 2026-10-01</span><span class="kw">}</span></span>
-<span id="cb15-52"><a href="#cb15-52" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F01</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">6</span><span class="kw">,</span><span class="at"> </span><span class="fu">valide_du</span><span class="kw">:</span><span class="at"> 2026-10-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">valide_au</span><span class="kw">:</span><span class="at"> 9999-12-31</span><span class="kw">}</span></span>
+<span id="cb15-51"><a href="#cb15-51" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F01</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">3</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_from</span><span class="kw">:</span><span class="at"> 2026-09-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_to</span><span class="kw">:</span><span class="at"> 2026-10-01</span><span class="kw">}</span></span>
+<span id="cb15-52"><a href="#cb15-52" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F01</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">6</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_from</span><span class="kw">:</span><span class="at"> 2026-10-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_to</span><span class="kw">:</span><span class="at"> 9999-12-31</span><span class="kw">}</span></span>
 <span id="cb15-53"><a href="#cb15-53" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">expect</span><span class="kw">:</span></span>
 <span id="cb15-54"><a href="#cb15-54" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">rows</span><span class="kw">:</span></span>
 <span id="cb15-55"><a href="#cb15-55" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_commande</span><span class="kw">:</span><span class="at"> </span><span class="dv">1</span><span class="kw">,</span><span class="at"> </span><span class="fu">est_en_retard</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span><span class="kw">}</span></span>
@@ -1135,7 +1135,7 @@ Tip
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-2">🧠 À vous de réfléchir</h3>
 <ol type="1">
 <li>Dans la première requête du chapitre, octobre comptait moins de livraisons qu’ici. Est-ce une erreur ?</li>
-<li>Un collègue trouve la jointure trop longue et propose <code>date_commande between valide_du and valide_au</code>. Que se passe-t-il pour une commande passée le 1er novembre chez BoisPlus ?</li>
+<li>Un collègue trouve la jointure trop longue et propose <code>date_commande between _valid_from and _valid_to</code>. Que se passe-t-il pour une commande passée le 1er novembre chez BoisPlus ?</li>
 </ol>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-12-contents" aria-controls="callout-12" aria-expanded="false" aria-label="Toggle callout">
