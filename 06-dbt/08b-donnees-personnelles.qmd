@@ -385,9 +385,9 @@ uv run dbt build
 ## Sortie attendue
 
 ```
-    Passed [  0.04s] check marts_sans_donnee_personnelle
-    Passed [  0.02s] check modeles_documentes
-    Passed test  sans_coordonnees_stg_reclamations_motif [9 of 37 in 0.06s]
+Passed [  0.04s] check marts_sans_donnee_personnelle
+Passed [  0.02s] check modeles_documentes
+Passed test  sans_coordonnees_stg_reclamations_motif [9 of 37 in 0.06s]
 ==================== Execution Summary =====================
 Summary: 37 total | 37 success
 ```
