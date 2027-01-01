@@ -41,17 +41,37 @@ Chaque étape donne un modèle :
 |---|---|---|
 | `dim_fournisseurs` | fournisseur | Décrire les fournisseurs |
 | `fct_commandes` | commande | Calculer le délai et le retard |
-| `performance_fournisseurs` | fournisseur | Répondre à la question |
+| `agg_performance_fournisseurs` | fournisseur | Répondre à la question |
 
 :::{.callout-tip}
 ## « Une ligne par... »
 C'est le **grain** de la table, vu dans l'introduction. Prenez l'habitude de finir cette phrase avant d'écrire un modèle. Si vous n'y arrivez pas, le modèle n'est pas encore clair.
 :::
 
-Les préfixes viennent de la modélisation d'entrepôts de données :
+Chaque table des marts porte un préfixe, qui dit ce qu'elle est :
 
-- **`dim_`** pour une **dimension** : ce qui décrit (un fournisseur, un produit, une ville) ;
-- **`fct_`** pour un **fait** : ce qui se passe (une commande, une vente, une livraison).
+| Préfixe | Sorte de table | Une ligne par... | Exemple |
+|---|---|---|---|
+| **`dim_`** | **Dimension** : ce qui décrit | fournisseur, produit, ville | `dim_fournisseurs` |
+| **`fct_`** | **Fait** : ce qui se passe | commande, vente, livraison | `fct_commandes` |
+| **`agg_`** | **Table agrégée** : un résumé, après un `group by` | groupe | `agg_performance_fournisseurs` |
+| **`obt_`** | ***One big table*** : un fait avec toutes ses descriptions déjà jointes | commande, vente, livraison | `obt_commandes` |
+
+:::{.callout-important}
+## Une norme d'équipe
+dbt n'impose aucun préfixe. `dim_` et `fct_` viennent de la modélisation d'entrepôts de données, `agg_` et `obt_` sont un choix. Dans ce cours, on applique les quatre **partout**. En voyant le nom d'une table, on sait alors comment s'en servir : on ne joint pas une table agrégée comme une dimension, et on n'additionne pas deux fois un total.
+:::
+
+:::{.callout-note collapse="true"}
+## Table agrégée ou OBT ?
+Les deux évitent des jointures à ceux qui les lisent, mais elles ne gardent pas la même chose.
+
+Une OBT garde **tout le détail** : `obt_commandes` aurait une ligne par commande, avec le nom et le délai promis du fournisseur à côté. On peut encore compter par mois ou par fournisseur.
+
+Une table agrégée l'a perdu : `agg_performance_fournisseurs` répond vite, mais on ne peut plus en tirer les retards du mois d'octobre.
+
+Dans les deux cas, on les construit **à partir** des faits et des dimensions.
+:::
 
 ## Étape 2 : configurer les couches
 
@@ -170,8 +190,10 @@ Tant qu'on prépare les données, on ne perd pas de lignes sans l'avoir décidé
 
 ## Étape 4 : le modèle qui répond
 
+Il ne sert qu'au service achats. Créez-lui un dossier, `models/marts/achats/` :
+
 ```sql
--- models/marts/performance_fournisseurs.sql
+-- models/marts/achats/agg_performance_fournisseurs.sql
 with commandes as (
 
     select * from {{ ref('fct_commandes') }}
@@ -203,6 +225,21 @@ select * from final
 
 La règle du retard est écrite dans `fct_commandes`. Ici, on se contente de compter. Le jour où la règle change, il n'y a qu'un fichier à modifier.
 
+:::{.callout-tip}
+## Où ranger une table ?
+À la racine de `marts/`, ce que **tout le monde** partage : `dim_fournisseurs`, `fct_commandes`. Dans un dossier, ce qui ne sert qu'à **un métier** :
+
+```
+models/marts/
+├── dim_fournisseurs.sql
+├── fct_commandes.sql
+└── achats/
+    └── agg_performance_fournisseurs.sql
+```
+
+Deux modèles ne peuvent pas avoir le même nom, même dans des dossiers différents. Si deux métiers ont chacun leur version d'une table, on ajoute donc le métier dans le nom : `dim_compta_fournisseurs_actifs`.
+:::
+
 ## Étape 5 : tout construire
 
 ```bash
@@ -217,7 +254,7 @@ Succeeded model dev_fho_staging.stg_fournisseurs (view) [2 of 5 in 0.03s]
 Succeeded model dev_fho_staging.stg_commandes (view) [1 of 5 in 0.03s]
 Succeeded model dev_fho_marts.dim_fournisseurs (table) [3 of 5 in 0.02s]
 Succeeded model dev_fho_marts.fct_commandes (table) [4 of 5 in 0.02s]
-Succeeded model dev_fho_marts.performance_fournisseurs (table) [5 of 5 in 0.03s]
+Succeeded model dev_fho_marts.agg_performance_fournisseurs (table) [5 of 5 in 0.03s]
 
 ==================== Execution Summary =====================
 Finished 'run' successfully for target 'dev' [430ms]
@@ -231,16 +268,16 @@ Summary: 5 total | 5 success
 Regardez l'ordre des lignes et les numéros entre crochets. Vous n'avez écrit nulle part dans quel ordre lancer les modèles.
 
 1. Où dbt a-t-il trouvé cet ordre ?
-2. Que se passerait-il si `stg_commandes` contenait un `ref('performance_fournisseurs')` ?
+2. Que se passerait-il si `stg_commandes` contenait un `ref('agg_performance_fournisseurs')` ?
 
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
 
 1. Dans les `ref()`. Chaque appel crée une flèche entre deux modèles, et dbt suit les flèches.
-2. On créerait une boucle : `stg_commandes` attendrait `performance_fournisseurs`, qui attend `fct_commandes`, qui attend `stg_commandes`. Il n'existe plus d'ordre possible. Si vous essayez, dbt refuse de démarrer :
+2. On créerait une boucle : `stg_commandes` attendrait `agg_performance_fournisseurs`, qui attend `fct_commandes`, qui attend `stg_commandes`. Il n'existe plus d'ordre possible. Si vous essayez, dbt refuse de démarrer :
 
 ```
-[error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -> [model.commandes.stg_commandes] -> [model.commandes.performance_fournisseurs] -> [model.commandes.fct_commandes]
+[error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -> [model.commandes.stg_commandes] -> [model.commandes.agg_performance_fournisseurs] -> [model.commandes.fct_commandes]
 ```
 
 Ce graphe s'appelle le **DAG**, pour *directed acyclic graph* : un graphe orienté **sans boucle**.
@@ -255,14 +292,14 @@ flowchart LR
   sf --> df[dim_fournisseurs]
   sc --> fc[fct_commandes]
   df --> fc
-  fc --> pf[performance_fournisseurs]
+  fc --> pf[agg_performance_fournisseurs]
   df --> pf
 ```
 
 ## Étape 6 : répondre à votre responsable
 
 ```bash
-uv run dbt show -s performance_fournisseurs
+uv run dbt show -s agg_performance_fournisseurs
 ```
 
 :::{.callout-note collapse="true" icon=false}
@@ -324,9 +361,9 @@ uv run dbt ls -s dim_fournisseurs+
 ```
 
 ```
+commandes.marts.achats.agg_performance_fournisseurs
 commandes.marts.dim_fournisseurs
 commandes.marts.fct_commandes
-commandes.marts.performance_fournisseurs
 ```
 
 Trois modèles. `fct_commandes` en fait partie, car il lit le délai promis dans la dimension. Les deux modèles de staging, eux, sont **avant** `dim_fournisseurs` : ils ne bougent pas.
@@ -344,19 +381,18 @@ uv run dbt show --limit 20 --inline "select table_schema, table_name, table_type
 ## Sortie attendue
 
 ```
-┌─────────────────┬──────────────────────────┬────────────┐
-│ table_schema    ┆ table_name               ┆ table_type │
-╞═════════════════╪══════════════════════════╪════════════╡
-│ dev_fho         ┆ stg_commandes            ┆ VIEW       │
-│ dev_fho         ┆ stg_fournisseurs         ┆ VIEW       │
-│ dev_fho_marts   ┆ dim_fournisseurs         ┆ BASE TABLE │
-│ dev_fho_marts   ┆ fct_commandes            ┆ BASE TABLE │
-│ dev_fho_marts   ┆ performance_fournisseurs ┆ BASE TABLE │
-│ dev_fho_staging ┆ stg_commandes            ┆ VIEW       │
-│ dev_fho_staging ┆ stg_fournisseurs         ┆ VIEW       │
-│ raw             ┆ commandes                ┆ BASE TABLE │
-│ raw             ┆ fournisseurs             ┆ BASE TABLE │
-└─────────────────┴──────────────────────────┴────────────┘
+┌─────────────────┬──────────────────────────────┬────────────┐
+│ table_schema    ┆ table_name                   ┆ table_type │
+╞═════════════════╪══════════════════════════════╪════════════╡
+│ dev_fho         ┆ stg_commandes                ┆ VIEW       │
+│ dev_fho_marts   ┆ agg_performance_fournisseurs ┆ BASE TABLE │
+│ dev_fho_marts   ┆ dim_fournisseurs             ┆ BASE TABLE │
+│ dev_fho_marts   ┆ fct_commandes                ┆ BASE TABLE │
+│ dev_fho_staging ┆ stg_commandes                ┆ VIEW       │
+│ dev_fho_staging ┆ stg_fournisseurs             ┆ VIEW       │
+│ raw             ┆ commandes                    ┆ BASE TABLE │
+│ raw             ┆ fournisseurs                 ┆ BASE TABLE │
+└─────────────────┴──────────────────────────────┴────────────┘
 ```
 :::
 
@@ -384,7 +420,8 @@ Notre projet passe directement du staging aux marts, et c'est très bien. On ajo
 ## À retenir
 - On part de la question et on remonte vers les sources.
 - Pour chaque modèle, on sait finir la phrase « une ligne par... ».
-- Une **dimension** (`dim_`) décrit, un **fait** (`fct_`) enregistre ce qui se passe.
+- Dans les marts, un préfixe dit ce qu'est la table : `dim_` décrit, `fct_` enregistre ce qui se passe, `agg_` résume, `obt_` réunit tout.
+- À la racine de `marts/`, ce que tout le monde partage. Dans un dossier, ce qui ne sert qu'à un métier.
 - Une règle métier s'écrit à **un seul** endroit.
 - On règle la matérialisation et le schéma par dossier, dans `dbt_project.yml`.
 - dbt déduit l'ordre d'exécution des `ref()` : c'est le **DAG**.

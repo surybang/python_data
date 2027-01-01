@@ -58,7 +58,7 @@ La question est : « combien de réclamations par fournisseur, et concernent-ell
 3. `commentaire`. Une colonne de texte libre peut contenir n'importe quoi : ici un numéro de téléphone, et même une information de **santé**, que la loi protège encore plus strictement.
 :::
 
-On ne transmet que ce qui sert à la question. C'est la **minimisation** : le téléphone et le commentaire n'iront pas plus loin que la première couche. Pour une **autre** question, comme analyser les commentaires, le choix serait différent, nous devrions préparer les données d'une manière spécifique pour pouvoir l'exposer.
+On ne transmet que ce qui sert à la question. C'est la **minimisation** : le téléphone et le commentaire n'iront pas plus loin que la première couche. Pour une **autre** question, comme analyser les commentaires, le choix serait différent, nous devrions préparer les données d'une manière spécifique pour pouvoir les exposer.
 
 ## Étape 2 : qui a besoin de voir quoi ?
 
@@ -313,7 +313,7 @@ Source : [L'anonymisation de données personnelles](https://www.cnil.fr/fr/lanon
 Le mart demandé n'a besoin que de la clé :
 
 ```sql
--- models/marts/reclamations_par_fournisseur.sql
+-- models/marts/achats/agg_reclamations_par_fournisseur.sql
 with reclamations as (
 
     select * from {{ ref('stg_reclamations') }}
@@ -393,7 +393,7 @@ models:
 ```
 
 ```yaml
-# models/marts/_reclamations.yml
+# models/marts/_contacts.yml
 models:
   - name: dim_contacts
     description: "Une ligne par contact. Le nom et l'e-mail sont réservés aux acheteurs concernés."
@@ -417,8 +417,12 @@ models:
         description: "Adresse la plus récente."
         config:
           tags: [donnee_personnelle]
+```
 
-  - name: reclamations_par_fournisseur
+La table agrégée est propre aux achats. Ajoutez-la à la fin de `models/marts/achats/_achats.yml` :
+
+```{.yaml}
+  - name: agg_reclamations_par_fournisseur
     description: "Une ligne par fournisseur ayant reçu au moins une réclamation."
     columns:
       - name: nb_contacts
@@ -434,7 +438,7 @@ Source : [Labels and tags](https://docs.getdbt.com/reference/resource-configs/bi
 
 ```bash
 uv run dbt build
-uv run dbt show -s reclamations_par_fournisseur
+uv run dbt show -s agg_reclamations_par_fournisseur
 ```
 
 :::{.callout-note collapse="true" icon=false}
@@ -539,11 +543,12 @@ uv run dbt build
 ## Sortie attendue
 
 ```
-Passed [  0.02s] check donnees_personnelles_signalees
+Passed [  0.01s] check donnees_personnelles_signalees
+Passed [  0.01s] check marts_prefixes
 Passed [  0.01s] check modeles_documentes
-Passed test  sans_coordonnees_stg_reclamations_motif [19 of 41 in 0.03s]
+Passed test  sans_coordonnees_stg_reclamations_motif [21 of 43 in 0.02s]
 ==================== Execution Summary =====================
-Summary: 41 total | 41 success
+Summary: 43 total | 43 success
 ```
 :::
 
@@ -556,7 +561,7 @@ Ce test aurait-il suffi pour laisser passer la colonne `commentaire` dans le sta
 
 Non. Il aurait trouvé « Rappeler Marc au 06 39 98 31 35 avant midi », mais pas « Inès Garcia est en congé maladie jusqu'à lundi ». Aucun motif simple ne reconnaît un nom ou une information de santé.
 
-Un test attrape des erreurs, il ne rend pas une donnée sûre. Le texte libre reste donc dans un schéma fermé : `raw`, ou `verbatims` s'il y a un projet qui en a besoin.
+Un test attrape des erreurs, il ne rend pas une donnée sûre. Le texte libre reste donc dans `raw`, la couche fermée.
 :::
 
 :::{.callout-note collapse="true"}
@@ -576,7 +581,6 @@ Un test attrape des erreurs, il ne rend pas une donnée sûre. Le texte libre re
 - La première question n'est pas « comment cacher ? » mais « **qui en a besoin ?** ».
 - `raw` contient tout, donc c'est la couche la plus **fermée**.
 - On ne reprend dans le staging que ce qui sert, et surtout pas le texte libre.
-- Pour analyser du texte libre, on le masque, on l'isole dans un schéma fermé, et on ne diffuse que le **résultat**.
 - Une clé remplace la personne : on peut toujours compter et joindre.
 - Le nom et l'e-mail restent dans une **dimension**, et la base ferme ces **colonnes** à ceux qui n'en ont pas besoin.
 - L'étiquette `donnee_personnelle` signale une colonne, elle ne la protège pas.

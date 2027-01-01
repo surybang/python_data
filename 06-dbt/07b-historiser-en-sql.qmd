@@ -219,6 +219,17 @@ qualify row_number() over (
 ) = 1
 ```
 
+Cette table sert dans toutes les jointures. Si un fournisseur y apparaissait trois fois, ses commandes seraient comptées **trois fois**, sans aucune erreur. On protège donc son grain, dans `_marts.yml`, juste sous `models:` :
+
+```{.yaml}
+  - name: dim_fournisseurs
+    columns:
+      - name: id_fournisseur
+        data_tests:
+          - unique
+          - not_null
+```
+
 Le snapshot ne sert plus. Supprimez le dossier `snapshots/`, puis le bloc `snapshots:` à la fin de `dbt_project.yml` :
 
 ```bash
@@ -392,7 +403,7 @@ uv run dbt build
 
 ```
 ==================== Execution Summary =====================
-Summary: 30 total | 30 success
+Summary: 32 total | 32 success
 ```
 :::
 

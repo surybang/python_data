@@ -36,7 +36,7 @@ URL = "https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/septembre"
 ```bash
 uv run ../scripts/load_data.py
 uv run dbt run
-uv run dbt show -s performance_fournisseurs
+uv run dbt show -s agg_performance_fournisseurs
 ```
 
 :::{.callout-note collapse="true" icon=false}
@@ -110,7 +110,7 @@ Passed test  unique_stg_fournisseurs_id_fournisseur [4 of 9 in 0.02s]
 Failed test  unique_stg_commandes_id_commande (models/staging/_staging.yml:8:13) [7 of 9 in 0.01s]
 Succeeded model dev_fho_marts.dim_fournisseurs (table) [3 of 9 in 0.02s]
 Skipped model dev_fho_marts.fct_commandes (table) [8 of 9]
-Skipped model dev_fho_marts.performance_fournisseurs (table) [9 of 9]
+Skipped model dev_fho_marts.agg_performance_fournisseurs (table) [9 of 9]
 
 ====================== Test Failures =======================
 Test failed (2 failed row(s)): unique_stg_commandes_id_commande
@@ -128,13 +128,13 @@ Lisez ce journal comme si vous le receviez un lundi matin :
 
 1. Quel test échoue ?
 2. Quels modèles n'ont **pas** été construits ? Pourquoi `dim_fournisseurs` l'a-t-il été ?
-3. Que contient la table `performance_fournisseurs` en ce moment ?
+3. Que contient la table `agg_performance_fournisseurs` en ce moment ?
 
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
 
 1. `unique_stg_commandes_id_commande` : deux identifiants sont présents plusieurs fois.
-2. `fct_commandes` et `performance_fournisseurs` sont ignorés (`Skipped`), car ils dépendent de `stg_commandes`. `dim_fournisseurs` n'en dépend pas.
+2. `fct_commandes` et `agg_performance_fournisseurs` sont ignorés (`Skipped`), car ils dépendent de `stg_commandes`. `dim_fournisseurs` n'en dépend pas.
 3. Le résultat du **dernier lancement réussi**, celui de l'étape 1. dbt ne l'a pas remplacé.
 
 C'est l'intérêt de `dbt build` : il s'arrête **avant** de propager une erreur. Avec `dbt run` suivi de `dbt test`, on découvre le problème une fois les tables finales remplacées.
@@ -293,7 +293,7 @@ uv run dbt build
 
 ```
 Failed test  relationships_fct_commandes_id_fournisseur__id_fournisseur__ref_dim_fournisseurs_ (models/marts/_marts.yml:8:13) [11 of 12 in 0.01s]
-Skipped model dev_fho_marts.performance_fournisseurs (table) [12 of 12]
+Skipped model dev_fho_marts.agg_performance_fournisseurs (table) [12 of 12]
 ==================== Execution Summary =====================
 Summary: 12 total | 10 success | 1 error | 1 skipped
 ```
@@ -327,7 +327,7 @@ Deux lignes, deux causes différentes. Que faites-vous pour chacune ?
 
 - **`F09`** n'existe pas dans le référentiel. Est-ce une faute de frappe pour `F02` ? Un nouveau fournisseur ? On n'en sait rien, et **on n'invente pas**. On pose la question au service achats.
 
-Voilà pourquoi le total de l'étape 1 tombait juste : deux doublons en trop, et deux commandes perdues par l'`inner join` de `performance_fournisseurs`. Les deux erreurs s'annulaient.
+Voilà pourquoi le total de l'étape 1 tombait juste : deux doublons en trop, et deux commandes perdues par l'`inner join` de `agg_performance_fournisseurs`. Les deux erreurs s'annulaient.
 
 Souvenez-vous du `left join` du chapitre 2 : grâce à lui, ces commandes étaient encore dans `fct_commandes`, donc visibles.
 :::
@@ -410,7 +410,7 @@ La commande 75 a été livrée deux jours **avant** d'être passée. Son délai 
 
 ## Étape 7 : à vous de jouer
 
-Il reste un piège, dans `performance_fournisseurs` cette fois. Le taux de retard divise par `count(*)`, donc par **toutes** les commandes, y compris celles qui ne sont pas encore livrées. Une commande en cours compte comme ponctuelle, et le taux est trop bas.
+Il reste un piège, dans `agg_performance_fournisseurs` cette fois. Le taux de retard divise par `count(*)`, donc par **toutes** les commandes, y compris celles qui ne sont pas encore livrées. Une commande en cours compte comme ponctuelle, et le taux est trop bas.
 
 1. Ajoutez une colonne `nb_livrees`, le nombre de commandes livrées.
 2. Calculez le taux sur ce nombre.
@@ -422,7 +422,7 @@ Il reste un piège, dans `performance_fournisseurs` cette fois. Le taux de retar
 `count(colonne)` ne compte que les valeurs présentes. `nullif(x, 0)` renvoie une valeur vide quand `x` vaut 0, ce qui évite une division par zéro : sans livraison, le taux est **inconnu**, pas nul.
 
 ```sql
--- models/marts/performance_fournisseurs.sql
+-- models/marts/achats/agg_performance_fournisseurs.sql
 with commandes as (
 
     select * from {{ ref('fct_commandes') }}

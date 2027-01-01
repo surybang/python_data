@@ -18,7 +18,7 @@ Ce chapitre se suit dans un **terminal**. Ouvrez un service VSCode sur SSP Cloud
 [![Open In SSP Cloud](https://img.shields.io/badge/SSPCloud-Lancer%20VSCode-blue?logo=visualstudiocode)](https://datalab.sspcloud.fr/launcher/ide/vscode-python?autoLaunch=true)
 :::
 
-Lundi, une nouvelle collègue ouvre `performance_fournisseurs` et vous demande : « Un retard, c'est par rapport à quoi ? Et les commandes pas encore livrées, elles comptent ? » Vous connaissez les réponses. Mais elles sont dans votre tête, et vous partez en congé vendredi. Ce chapitre montre comment les écrire **à côté du code**, puis en faire un site que tout le monde peut consulter.
+Lundi, une nouvelle collègue ouvre `agg_performance_fournisseurs` et vous demande : « Un retard, c'est par rapport à quoi ? Et les commandes pas encore livrées, elles comptent ? » Vous connaissez les réponses. Mais elles sont dans votre tête, et vous partez en congé vendredi. Ce chapitre montre comment les écrire **à côté du code**, puis en faire un site que tout le monde peut consulter.
 
 :::{.callout-note}
 ## Avant de commencer
@@ -79,14 +79,14 @@ uv run dbt check
 ## Sortie attendue
 
 ```
-Failed [  0.01s] check modeles_documentes
+Failed [  0.02s] check modeles_documentes
 [error] [CheckFailed (dbt1650)]: check 'modeles_documentes' failed with 2 violation(s)
-┌──────────────────────────┐
-│ name                     │
-╞══════════════════════════╡
-│ performance_fournisseurs │
-│ dim_fournisseurs         │
-└──────────────────────────┘
+┌──────────────────────────────┐
+│ name                         │
+╞══════════════════════════════╡
+│ agg_performance_fournisseurs │
+│ dim_fournisseurs             │
+└──────────────────────────────┘
 ```
 :::
 
@@ -109,6 +109,10 @@ models:
       meta:
         owner: equipe-achats
     columns:
+      - name: id_fournisseur
+        data_tests:
+          - unique
+          - not_null
       - name: delai_promis_jours
         description: "Délai promis aujourd'hui, en jours calendaires."
 
@@ -162,8 +166,14 @@ models:
           - not_null
       - name: est_en_retard
         description: "Vrai si le délai réel dépasse le délai promis. Livré pile au délai promis, on est à l'heure. Vide tant que la commande n'est pas livrée."
+```
 
-  - name: performance_fournisseurs
+La table des achats a son propre fichier, à côté d'elle :
+
+```yaml
+# models/marts/achats/_achats.yml
+models:
+  - name: agg_performance_fournisseurs
     description: "Une ligne par fournisseur. Répond à la question : qui livre en retard ?"
     config:
       meta:
@@ -192,6 +202,34 @@ Passed [  0.01s] check modeles_documentes
 Finished 'check' successfully for target 'dev' [345ms]
 ```
 :::
+
+### Faire respecter les préfixes
+
+Au chapitre 2, on a décidé que chaque table des marts porte un préfixe. Une norme que personne ne vérifie finit par être oubliée. Ajoutons un deuxième check :
+
+```sql
+-- checks/marts_prefixes.sql
+select name
+from {{ info_schema('models') }}
+where original_file_path like 'models/marts/%'
+    and not regexp_matches(name, '^(dim|fct|agg|obt)_')
+```
+
+```bash
+uv run dbt check
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+Passed [  0.01s] check marts_prefixes
+Passed [  0.01s] check modeles_documentes
+Finished 'check' successfully for target 'dev' [457ms]
+```
+:::
+
+Un modèle mal nommé bloque maintenant `dbt build`, avec son nom affiché.
 
 ## Étape 4 : ne pas se répéter
 
@@ -289,7 +327,7 @@ exposures:
       name: Service achats
       email: achats@exemple.fr
     depends_on:
-      - ref('performance_fournisseurs')
+      - ref('agg_performance_fournisseurs')
 
   - name: prediction_retard
     label: "Prédiction des retards"
@@ -313,11 +351,11 @@ uv run dbt ls -s +exposure:tableau_de_bord_achats --resource-type model
 ## Sortie attendue
 
 ```
+commandes.marts.achats.agg_performance_fournisseurs
 commandes.marts.dim_fournisseurs
 commandes.marts.dim_fournisseurs_histo
 commandes.marts.fct_commandes
 commandes.intermediate.int_commandes_dedoublonnees
-commandes.marts.performance_fournisseurs
 commandes.staging.stg_commandes
 commandes.staging.stg_fournisseurs
 ```
@@ -338,13 +376,13 @@ commandes.marts.tableau_de_bord_achats
 ```
 :::
 
-Les deux. Le tableau de bord ne lit pas `fct_commandes` directement, mais il en dépend à travers `performance_fournisseurs`. Et le modèle de ML ne préviendra personne : si une colonne change de sens, il continuera de prédire, mais moins bien.
+Les deux. Le tableau de bord ne lit pas `fct_commandes` directement, mais il en dépend à travers `agg_performance_fournisseurs`. Et le modèle de ML ne préviendra personne : si une colonne change de sens, il continuera de prédire, mais moins bien.
 
 `type` accepte cinq valeurs : `dashboard`, `notebook`, `analysis`, `ml` et `application`.
 
 Avant une modification, on sait maintenant qui prévenir. Et si `dbt build` échoue un matin, on sait quels tableaux et quels modèles sont touchés. Fini le « ah, je ne savais pas ».
 
-C'est aussi un vrai gain de gouvernance, car la règle vaut dans les deux sens : l'équipe data prévient les usages déclarés, et le métier déclare les siens. Si quelque chose casse alors que personne ne l'avait signalé, vous débloquez la carte « contre-uno » : pas déclaré, donc pas référencé, donc pas prévenu. 🤓C'est aussi un vrai gain de gouvernance, car la règle vaut dans les deux sens : l'équipe data prévient les usages déclarés, et le métier déclare les siens. Si quelque chose casse alors que personne ne l'avait signalé, vous débloquez la carte « contre-uno » : pas déclaré, donc pas référencé, donc pas prévenu. 🤓
+C'est aussi un vrai gain de gouvernance, car la règle vaut dans les deux sens : l'équipe data prévient les usages déclarés, et le métier déclare les siens. Si quelque chose casse alors que personne ne l'avait signalé, vous débloquez la carte « contre-uno » : pas déclaré, donc pas référencé, donc pas prévenu. 🤓
 
 ## Étape 7 : la documentation dans la base
 
@@ -381,7 +419,7 @@ info_schema:
 
 ```bash
 uv run dbt build
-uv run dbt show --inline "select column_name, comment from duckdb_columns() where table_name = 'performance_fournisseurs' and comment is not null"
+uv run dbt show --inline "select column_name, comment from duckdb_columns() where table_name = 'agg_performance_fournisseurs' and comment is not null"
 ```
 
 :::{.callout-note collapse="true" icon=false}

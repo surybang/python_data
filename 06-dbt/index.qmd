@@ -98,14 +98,14 @@ Ce qui demande de l'expérience, c'est la **modélisation** : décider quelles t
 Dans une entreprise, deux équipes ont besoin de la liste des **fournisseurs actifs**. Chacune écrit son modèle, sans savoir que l'autre existe :
 
 ```sql
--- models/marts/achats_fournisseurs_actifs.sql
+-- models/marts/achats/dim_achats_fournisseurs_actifs.sql
 select distinct id_fournisseur
 from {{ ref('stg_commandes') }}
 where date_commande >= current_date - interval 12 month
 ```
 
 ```sql
--- models/marts/compta_fournisseurs_actifs.sql
+-- models/marts/compta/dim_compta_fournisseurs_actifs.sql
 select distinct id_fournisseur
 from {{ ref('stg_factures') }}
 where statut = 'A PAYER'
@@ -122,7 +122,7 @@ Pour l'éviter :
 
 - une table `dim_fournisseurs` partagée, avec **une ligne par fournisseur**, actif ou non
 - des colonnes aux noms précis, par exemple `a_commande_12_mois` et `a_facture_a_payer`, plutôt qu'un « actif » ambigu
-- si un métier a besoin de sa propre liste, un mart dédié **construit à partir de** `dim_fournisseurs`, avec le métier dans son nom : `compta_fournisseurs_actifs`
+- si un métier a besoin de sa propre liste, un mart dédié **construit à partir de** `dim_fournisseurs`, rangé dans le dossier du métier et avec son nom : `marts/compta/dim_compta_fournisseurs_actifs.sql`
 - une description pour chaque définition, et une personne chargée de trancher. (le fameux **Data Owner** 👀)
 
 Avoir un mart par métier n'est donc pas une erreur. Le problème vient de deux définitions différentes qui portent le même nom, sans que personne ne le sache.
@@ -230,7 +230,7 @@ from {{ source('raw', 'commandes') }}
 Celui-là s'appuie sur le premier pour compter les commandes par fournisseur :
 
 ```sql
--- models/marts/commandes_par_fournisseur.sql
+-- models/marts/agg_commandes_par_fournisseur.sql
 select id_fournisseur
      , count(*) as nb_commandes
 from {{ ref('stg_commandes') }}
@@ -245,7 +245,7 @@ C'est du SQL ordinaire, à un détail près : le nom de la table est remplacé p
 Au lancement, dbt les remplace par le vrai nom de la table. Surtout, il **enregistre la dépendance**, ce qui lui permet de construire un graphe (le *DAG*) et de tout lancer dans le bon ordre :
 
 ```
-raw.commandes ──> stg_commandes ──> commandes_par_fournisseur
+raw.commandes ──> stg_commandes ──> agg_commandes_par_fournisseur
 ```
 
 :::{.callout-warning}
@@ -261,7 +261,7 @@ La documentation officielle recommande d'organiser les modèles en trois couches
 |---|---|---|
 | **Staging** | `stg_` | Un modèle par table brute : renommer, typer, nettoyer. Pas de jointure. |
 | **Intermediate** | `int_` | Étapes de préparation : jointures, calculs intermédiaires. |
-| **Marts** | `fct_`, `dim_` ou nom métier | Les tables finales, prêtes pour les tableaux de bord et les analyses. |
+| **Marts** | `dim_`, `fct_`, `agg_`, `obt_` | Les tables finales, prêtes pour les tableaux de bord et les analyses. |
 
 Vous croiserez aussi les noms **bronze**, **silver** et **gold** (architecture *médaillon*) : c'est la même idée, du brut vers le prêt à l'emploi.
 

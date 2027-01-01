@@ -184,7 +184,7 @@ L'avertissement sur `F09` a disparu. Le problème n'est plus en attente, donc le
 
 ```bash
 uv run dbt build
-uv run dbt show -s performance_fournisseurs
+uv run dbt show -s agg_performance_fournisseurs
 ```
 
 :::{.callout-note collapse="true" icon=false}
@@ -285,7 +285,7 @@ Créez le dossier `macros/` à côté de `models/` :
 Et utilisez-la deux fois :
 
 ```sql
--- models/marts/performance_fournisseurs.sql
+-- models/marts/achats/agg_performance_fournisseurs.sql
 with commandes as (
 
     select * from {{ ref('fct_commandes') }}
@@ -320,8 +320,8 @@ select * from final
 ```
 
 ```bash
-uv run dbt build -s performance_fournisseurs
-uv run dbt show -s performance_fournisseurs
+uv run dbt build -s agg_performance_fournisseurs
+uv run dbt show -s agg_performance_fournisseurs
 ```
 
 :::{.callout-note collapse="true" icon=false}
@@ -347,7 +347,7 @@ Les taux de retard n'ont pas bougé : c'est ce qu'on attend quand on réorganise
 1. Pourquoi `'count(*)'` est-il entre guillemets ? Que se passerait-il en écrivant `pourcentage(nb_livrees, nb_commandes)`, sans guillemets ?
 2. Dans la macro, à quoi servent les parenthèses autour de `{{ numerateur }}` ? Pensez à `pourcentage('a + b', 'c')`.
 
-Dans le doute, `uv run dbt compile -s performance_fournisseurs` montre le SQL obtenu.
+Dans le doute, `uv run dbt compile -s agg_performance_fournisseurs` montre le SQL obtenu.
 
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
@@ -372,7 +372,7 @@ uv run sqlfluff lint models
 ```
 
 ```
-== [models/marts/performance_fournisseurs.sql] FAIL
+== [models/marts/achats/agg_performance_fournisseurs.sql] FAIL
 L:  21 | P:  15 |  TMP | Undefined jinja template variable: 'pourcentage'
 L:  22 | P:  15 |  TMP | Undefined jinja template variable: 'pourcentage'
 ```
