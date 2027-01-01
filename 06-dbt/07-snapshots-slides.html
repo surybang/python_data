@@ -1686,7 +1686,7 @@ margin-right: 0; }
 <li><p>Non. Des commandes d’octobre ont été <strong>livrées en novembre</strong> : elles n’étaient pas encore comptées. Une donnée qui se complète, c’est normal. Une règle qui change après coup, non.</p></li>
 <li><p><code>between</code> inclut les <strong>deux</strong> bornes. Le 1er novembre appartient alors aux deux versions, et la commande 407 sortirait deux fois, avec 5 puis 8 jours. Le test unitaire l’attrape <strong>avant</strong> que la table soit construite, grâce au cas de la commande 4 :</p></li>
 </ol>
-<pre><code>    Failed unit_test dev_fho_marts_dbt_test__audit.test_calcul_du_retard (models/marts/_marts.yml:39:11) [22 of 29 in 0.01s]</code></pre>
+<pre><code>Failed unit_test dev_fho_marts_dbt_test__audit.test_calcul_du_retard (models/marts/_marts.yml:39:11) [22 of 29 in 0.01s]</code></pre>
 <p>Sans lui, le test <code>unique</code> sur <code>id_commande</code> aurait pris le relais, une fois la table construite. La règle à retenir pour toutes les périodes : on <strong>inclut</strong> le début, on <strong>exclut</strong> la fin.</p>
 </div>
 </div>

@@ -1328,7 +1328,7 @@ F09,F05</code></pre>
 <p><strong>Sortie attendue</strong></p>
 </div>
 <div class="callout-content">
-<pre><code> Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 1 in 0.01s]
+<pre><code>Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 1 in 0.01s]
 ==================== Execution Summary =====================
 Summary: 1 total | 1 success</code></pre>
 </div>
@@ -1397,8 +1397,8 @@ Summary: 1 total | 1 success</code></pre>
 <p><strong>Sortie attendue</strong></p>
 </div>
 <div class="callout-content">
-<pre><code> Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 19 in 0.02s]
-    Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [19 of 19 in 0.01s]
+<pre><code>Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 19 in 0.02s]
+Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [19 of 19 in 0.01s]
 ==================== Execution Summary =====================
 Processed: 6 models | 11 tests | 1 seed | 1 unit test
 Summary: 19 total | 18 success | 1 warn</code></pre>
@@ -1443,7 +1443,7 @@ Summary: 19 total | 18 success | 1 warn</code></pre>
 </div>
 <div class="callout-content">
 <p>La jointure trouve <strong>deux</strong> correspondances pour <code>F09</code>, donc la commande 120 sort en deux exemplaires, un pour <code>F05</code> et un pour <code>F02</code>. Le test <code>unique</code> de <code>int_commandes_dedoublonnees</code> échoue et bloque la suite :</p>
-<pre><code>    Failed test  unique_int_commandes_dedoublonnees_id_commande (models/intermediate/_intermediate.yml:8:13) [12 of 19 in 0.01s]</code></pre>
+<pre><code>Failed test  unique_int_commandes_dedoublonnees_id_commande (models/intermediate/_intermediate.yml:8:13) [12 of 19 in 0.01s]</code></pre>
 <p>Il vous prévient, mais un peu tard : il faut encore remonter jusqu’au CSV.</p>
 </div>
 </div>
