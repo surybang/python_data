@@ -301,7 +301,7 @@ uv run dbt test -s test_versions_fournisseurs
 ## Sortie attendue
 
 ```
-    Passed unit_test dev_fho_marts_dbt_test__audit.test_versions_fournisseurs [1 of 1 in 0.03s]
+Passed unit_test dev_fho_marts_dbt_test__audit.test_versions_fournisseurs [1 of 1 in 0.03s]
 ==================== Execution Summary =====================
 Summary: 1 total | 1 success
 ```
@@ -331,7 +331,7 @@ uv run dbt source freshness
 ## Sortie attendue
 
 ```
-    Warned source raw.fournisseurs (last updated 1month 30days 7h 34m 51s ago) [0.02s]
+Warned source raw.fournisseurs (last updated 1month 30days 7h 34m 51s ago) [0.02s]
 [warning] [StaleSource (dbt1063)]: Stale source source.commandes.raw.fournisseurs
 ```
 :::

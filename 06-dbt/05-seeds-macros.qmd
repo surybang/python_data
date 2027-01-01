@@ -99,7 +99,7 @@ uv run dbt seed
 ## Sortie attendue
 
 ```
- Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 1 in 0.01s]
+Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 1 in 0.01s]
 ==================== Execution Summary =====================
 Summary: 1 total | 1 success
 ```
@@ -165,8 +165,8 @@ uv run dbt build
 ## Sortie attendue
 
 ```
- Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 19 in 0.02s]
-    Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [19 of 19 in 0.01s]
+Succeeded seed  dev_fho_referentiel.correspondance_fournisseurs (table) [1 of 19 in 0.02s]
+Warned test  dbt_utils_expression_is_true_fct_commandes_date_livraison_date_commande (models/marts/_marts.yml:6:9) [19 of 19 in 0.01s]
 ==================== Execution Summary =====================
 Processed: 6 models | 11 tests | 1 seed | 1 unit test
 Summary: 19 total | 18 success | 1 warn
@@ -215,7 +215,7 @@ Un collègue ajoute sans regarder une ligne `F09,F02` à la fin du CSV. Que devi
 La jointure trouve **deux** correspondances pour `F09`, donc la commande 120 sort en deux exemplaires, un pour `F05` et un pour `F02`. Le test `unique` de `int_commandes_dedoublonnees` échoue et bloque la suite :
 
 ```
-    Failed test  unique_int_commandes_dedoublonnees_id_commande (models/intermediate/_intermediate.yml:8:13) [12 of 19 in 0.01s]
+Failed test  unique_int_commandes_dedoublonnees_id_commande (models/intermediate/_intermediate.yml:8:13) [12 of 19 in 0.01s]
 ```
 
 Il vous prévient, mais un peu tard : il faut encore remonter jusqu'au CSV.

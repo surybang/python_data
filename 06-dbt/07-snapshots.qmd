@@ -392,7 +392,7 @@ Septembre et octobre sont jugés sur 5 jours, novembre sur 8.
 2. `between` inclut les **deux** bornes. Le 1er novembre appartient alors aux deux versions, et la commande 407 sortirait deux fois, avec 5 puis 8 jours. Le test unitaire l'attrape **avant** que la table soit construite, grâce au cas de la commande 4 :
 
 ```
-    Failed unit_test dev_fho_marts_dbt_test__audit.test_calcul_du_retard (models/marts/_marts.yml:39:11) [22 of 29 in 0.01s]
+Failed unit_test dev_fho_marts_dbt_test__audit.test_calcul_du_retard (models/marts/_marts.yml:39:11) [22 of 29 in 0.01s]
 ```
 
 Sans lui, le test `unique` sur `id_commande` aurait pris le relais, une fois la table construite. La règle à retenir pour toutes les périodes : on **inclut** le début, on **exclut** la fin.

@@ -147,7 +147,7 @@ uv run dbt debug
 ## Sortie attendue
 
 ```
-  Debugged All checks passed!
+Debugged All checks passed!
 ```
 
 :::
@@ -294,7 +294,7 @@ uv run dbt run
 ## Sortie attendue
 
 ```
- Succeeded model dev_fho.stg_commandes (view) [1 of 1 in 0.01s]
+Succeeded model dev_fho.stg_commandes (view) [1 of 1 in 0.01s]
 
 ==================== Execution Summary =====================
 Finished 'run' successfully for target 'dev' [304ms]

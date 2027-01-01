@@ -32,7 +32,7 @@ Une description s'ajoute dans les fichiers YAML, là où vous écrivez déjà vo
 | Colonne | Peu utile | Utile |
 |---|---|---|
 | `date_livraison` | Date de livraison | Vide tant que la commande n'est pas livrée |
-| `delai_promis_jours` | Délai promis en jours | Délai valable **le jour de la commande**, pas celui d'aujourd'hui |
+| `delai_promis_jours` | Délai promis en jours | Délai valable **le jour de la commande**. |
 | `taux_retard_pct` | Taux de retard | Part des commandes **livrées** arrivées en retard. Les commandes en cours sont exclues |
 
 La colonne du milieu répète le nom. Celle de droite dit ce que le nom ne dit **pas** : l'unité, ce qui est exclu, ce que veut dire une valeur vide, par rapport à quoi on compare.
@@ -46,14 +46,16 @@ La colonne `quantite` existe depuis le premier chapitre. Que devrait dire sa des
 
 Il manque l'**unité** : des pièces, des cartons, des palettes ? Rien dans le projet ne le dit. Vous additionnez peut-être des cartons et des palettes depuis sept chapitres.
 
-On ne devine pas, on demande. Les achats répondent : en **unités**, jamais en palettes.
+On ne devine pas, on demande. Les achats répondent : en **unités**.
 
 Documenter sert aussi à ça : on découvre ce qu'on ne sait pas.
 :::
 
 ## Étape 2 : trouver ce qui manque
 
-« Chaque modèle doit avoir une description » : beaucoup d'équipes ont cette règle, et personne ne la vérifie. dbt sait le faire à votre place. Il range les informations sur votre projet dans des tables, que l'on peut interroger en SQL. Activez-les à la fin de `dbt_project.yml` :
+La règle « chaque modèle doit avoir une description » est souvent adoptée par les équipes. Mais dans les faits, tant qu'aucun contrôle ne l'impose, elle reste facile à contourner. On remet la vérification à plus tard, et les descriptions manquantes s'accumulent.
+
+La solution consiste à rendre cette règle obligatoire : si un modèle n'a pas de description, `dbt build` doit échouer. Pour mettre ce contrôle en place, il faut d'abord activer les tables qui stockent les métadonnées du projet dans dbt_project.yml :
 
 ```{.yaml}
 info_schema:
@@ -77,7 +79,7 @@ uv run dbt check
 ## Sortie attendue
 
 ```
-    Failed [  0.01s] check modeles_documentes
+Failed [  0.01s] check modeles_documentes
 [error] [CheckFailed (dbt1650)]: check 'modeles_documentes' failed with 2 violation(s)
 ┌──────────────────────────┐
 │ name                     │
@@ -88,7 +90,7 @@ uv run dbt check
 ```
 :::
 
-Deux modèles n'ont aucune description. Tant qu'il en manque, `dbt build` refuse aussi de démarrer.
+Deux modèles n'ont aucune description. Tant qu'il en manque, `dbt build` refusera de démarrer.
 
 | | Porte sur | Exemple |
 |---|---|---|
@@ -186,14 +188,14 @@ uv run dbt check
 ## Sortie attendue
 
 ```
-    Passed [  0.01s] check modeles_documentes
+Passed [  0.01s] check modeles_documentes
 Finished 'check' successfully for target 'dev' [345ms]
 ```
 :::
 
 ## Étape 4 : ne pas se répéter
 
-`id_fournisseur` apparaît dans presque tous les modèles. Recopier sa description partout, c'est la garantie qu'un jour elles se contredisent. On l'écrit **une fois**, dans un fichier Markdown :
+`id_fournisseur` apparaît dans presque tous les modèles. Recopier sa description partout, c'est la garantie qu'un jour elles se contredisent. Dans cette situation, on préfère l'écrire une fois dans un fichier markdown dédié pour le propager :
 
 ```{.markdown}
 {% docs id_fournisseur %}
