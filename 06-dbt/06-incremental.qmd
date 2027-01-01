@@ -135,7 +135,7 @@ La table `raw.commandes` actuelle n'a pas cette colonne. Le plus simple est de r
 
 ```bash
 rm commandes.duckdb
-uv run python ../scripts/load_data.py septembre
+uv run ../scripts/load_data.py septembre
 ```
 
 :::{.callout-tip}
@@ -280,7 +280,7 @@ Le fichier d'octobre contient 230 lignes. Avant de lancer quoi que ce soit, écr
 2. Combien de lignes la table contiendra-t-elle ensuite ?
 
 ```bash
-uv run python ../scripts/load_data.py octobre
+uv run ../scripts/load_data.py octobre
 uv run dbt build
 uv run dbt show --inline "select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref('int_commandes_dedoublonnees') }}"
 ```
@@ -411,9 +411,9 @@ Un modèle incrémental mal écrit ne plante pas, il donne un résultat faux. Mi
 
 ```{.bash}
 rm commandes.duckdb
-uv run python ../scripts/load_data.py septembre
+uv run ../scripts/load_data.py septembre
 uv run dbt build
-uv run python ../scripts/load_data.py octobre
+uv run ../scripts/load_data.py octobre
 uv run dbt build
 ```
 

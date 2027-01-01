@@ -34,7 +34,7 @@ URL = "https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/septembre"
 ```
 
 ```bash
-uv run python ../scripts/load_data.py
+uv run ../scripts/load_data.py
 uv run dbt run
 uv run dbt show -s performance_fournisseurs
 ```

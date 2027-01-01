@@ -198,7 +198,7 @@ connexion.close()
 Depuis `commandes/`, on remonte d'un cran avec `..` :
 
 ```bash
-uv run python ../scripts/load_data.py
+uv run ../scripts/load_data.py
 ```
 :::{.callout-note collapse="true" icon=false}
 ## Sortie attendue

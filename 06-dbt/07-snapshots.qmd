@@ -49,7 +49,7 @@ uv run dbt show --inline "select date_trunc('month', date_commande) as mois, cou
 Chargez novembre et relancez la **même** requête :
 
 ```bash
-uv run python ../scripts/load_data.py novembre
+uv run ../scripts/load_data.py novembre
 uv run dbt build
 uv run dbt show --inline "select date_trunc('month', date_commande) as mois, count(est_en_retard) as nb_livrees, count_if(est_en_retard) as nb_retards from {{ ref('fct_commandes') }} where id_fournisseur = 'F02' group by mois order by mois"
 ```
@@ -196,11 +196,11 @@ Nous avons une chance : les fichiers de septembre et d'octobre existent toujours
 
 ```bash
 rm commandes.duckdb
-uv run python ../scripts/load_data.py septembre
+uv run ../scripts/load_data.py septembre
 uv run dbt build -s +snap_fournisseurs
-uv run python ../scripts/load_data.py octobre
+uv run ../scripts/load_data.py octobre
 uv run dbt build -s +snap_fournisseurs
-uv run python ../scripts/load_data.py novembre
+uv run ../scripts/load_data.py novembre
 uv run dbt build -s +snap_fournisseurs
 ```
 

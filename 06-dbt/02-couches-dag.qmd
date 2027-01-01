@@ -24,7 +24,7 @@ On pourrait tout écrire dans une seule grande requête. Elle marcherait, mais p
 
 :::{.callout-note}
 ## Avant de commencer
-Placez-vous dans le dossier du projet, `commandes-dbt/commandes/`. Si la base `commandes.duckdb` a disparu, relancez `uv run python ../scripts/load_data.py` puis `uv run dbt run`.
+Placez-vous dans le dossier du projet, `commandes-dbt/commandes/`. Si la base `commandes.duckdb` a disparu, relancez `uv run ../scripts/load_data.py` puis `uv run dbt run`.
 :::
 
 ## Étape 1 : partir de la réponse

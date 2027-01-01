@@ -75,9 +75,9 @@ Repartez d'une base vide et chargez les trois mois **d'un coup**. Plus besoin de
 
 ```bash
 rm commandes.duckdb
-uv run python ../scripts/load_data.py septembre
-uv run python ../scripts/load_data.py octobre
-uv run python ../scripts/load_data.py novembre
+uv run ../scripts/load_data.py septembre
+uv run ../scripts/load_data.py octobre
+uv run ../scripts/load_data.py novembre
 ```
 
 ## Étape 2 : un nouveau grain pour le staging

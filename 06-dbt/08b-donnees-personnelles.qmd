@@ -140,7 +140,7 @@ print("réclamations chargées")
 ```
 
 ```bash
-uv run python ../scripts/load_reclamations.py
+uv run ../scripts/load_reclamations.py
 ```
 
 Déclarez la table dans `_sources.yml`, sous `raw` :
@@ -218,7 +218,7 @@ with duckdb.connect(BASE) as connexion:
 ```
 
 ```bash
-uv run python ../scripts/create_secret.py
+uv run ../scripts/create_secret.py
 ```
 
 :::{.callout-note collapse="true" icon=false}
