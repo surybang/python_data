@@ -1354,7 +1354,7 @@ margin-right: 0; }
 </div>
 </div>
 </div>
-<p>On ne transmet que ce qui sert à la question. C’est la <strong>minimisation</strong> : le téléphone et le commentaire n’iront pas plus loin que la première couche. Pour une <strong>autre</strong> question, comme analyser les commentaires, le choix serait différent, nous devrions préparer les données d’une manière spécifique pour pouvoir l’exposer.</p>
+<p>On ne transmet que ce qui sert à la question. C’est la <strong>minimisation</strong> : le téléphone et le commentaire n’iront pas plus loin que la première couche. Pour une <strong>autre</strong> question, comme analyser les commentaires, le choix serait différent, nous devrions préparer les données d’une manière spécifique pour pouvoir les exposer.</p>
 </section>
 <section id="étape-2-qui-a-besoin-de-voir-quoi" class="slide level2 scrollable">
 <h2>Étape 2 : qui a besoin de voir quoi ?</h2>
@@ -1700,7 +1700,7 @@ margin-right: 0; }
 </div>
 </div>
 <p>Le mart demandé n’a besoin que de la clé :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb11-1"><a aria-label="1"></a><span class="co">-- models/marts/reclamations_par_fournisseur.sql</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb11-1"><a aria-label="1"></a><span class="co">-- models/marts/achats/agg_reclamations_par_fournisseur.sql</span></span>
 <span id="cb11-2"><a aria-label="2"></a><span class="kw">with</span> reclamations <span class="kw">as</span> (</span>
 <span id="cb11-3"><a aria-label="3"></a></span>
 <span id="cb11-4"><a aria-label="4"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_reclamations&#39;</span>) }}</span>
@@ -1795,7 +1795,7 @@ margin-right: 0; }
 <span id="cb12-28"><a aria-label="28"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> email_contact</span></span>
 <span id="cb12-29"><a aria-label="29"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
 <span id="cb12-30"><a aria-label="30"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb13-1"><a aria-label="1"></a><span class="co"># models/marts/_reclamations.yml</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb13-1"><a aria-label="1"></a><span class="co"># models/marts/_contacts.yml</span></span>
 <span id="cb13-2"><a aria-label="2"></a><span class="fu">models</span><span class="kw">:</span></span>
 <span id="cb13-3"><a aria-label="3"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> dim_contacts</span></span>
 <span id="cb13-4"><a aria-label="4"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Une ligne par contact. Le nom et l&#39;e-mail sont réservés aux acheteurs concernés.&quot;</span></span>
@@ -1818,13 +1818,13 @@ margin-right: 0; }
 <span id="cb13-21"><a aria-label="21"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> email_contact</span></span>
 <span id="cb13-22"><a aria-label="22"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Adresse la plus récente.&quot;</span></span>
 <span id="cb13-23"><a aria-label="23"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
-<span id="cb13-24"><a aria-label="24"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span>
-<span id="cb13-25"><a aria-label="25"></a></span>
-<span id="cb13-26"><a aria-label="26"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> reclamations_par_fournisseur</span></span>
-<span id="cb13-27"><a aria-label="27"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Une ligne par fournisseur ayant reçu au moins une réclamation.&quot;</span></span>
-<span id="cb13-28"><a aria-label="28"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
-<span id="cb13-29"><a aria-label="29"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> nb_contacts</span></span>
-<span id="cb13-30"><a aria-label="30"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Nombre de personnes différentes, sans savoir lesquelles.&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb13-24"><a aria-label="24"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La table agrégée est propre aux achats. Ajoutez-la à la fin de <code>models/marts/achats/_achats.yml</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb14-1"><a aria-label="1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> agg_reclamations_par_fournisseur</span></span>
+<span id="cb14-2"><a aria-label="2"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Une ligne par fournisseur ayant reçu au moins une réclamation.&quot;</span></span>
+<span id="cb14-3"><a aria-label="3"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb14-4"><a aria-label="4"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> nb_contacts</span></span>
+<span id="cb14-5"><a aria-label="5"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Nombre de personnes différentes, sans savoir lesquelles.&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1839,8 +1839,8 @@ margin-right: 0; }
 </div>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span>
-<span id="cb14-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> reclamations_par_fournisseur</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span>
+<span id="cb15-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> agg_reclamations_par_fournisseur</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1875,7 +1875,7 @@ margin-right: 0; }
 </div>
 <h3 id="et-quand-il-faut-vraiment-le-nom">Et quand il faut vraiment le nom ?</h3>
 <p>Un acheteur doit rappeler les contacts les plus sollicités, et vous demande la liste. La demande est justifiée. Une jointure avec <code>dim_contacts</code> suffit, et on ne sort que les colonnes et les lignes utiles :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 3 <span class="at">--inline</span> <span class="st">&quot;select contacts.nom_contact, contacts.email_contact, count(*) as nb_reclamations from {{ ref(&#39;stg_reclamations&#39;) }} as reclamations inner join {{ ref(&#39;dim_contacts&#39;) }} as contacts on reclamations.cle_contact = contacts.cle_contact group by contacts.nom_contact, contacts.email_contact order by nb_reclamations desc&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 3 <span class="at">--inline</span> <span class="st">&quot;select contacts.nom_contact, contacts.email_contact, count(*) as nb_reclamations from {{ ref(&#39;stg_reclamations&#39;) }} as reclamations inner join {{ ref(&#39;dim_contacts&#39;) }} as contacts on reclamations.cle_contact = contacts.cle_contact group by contacts.nom_contact, contacts.email_contact order by nb_reclamations desc&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1912,40 +1912,41 @@ margin-right: 0; }
 <h2>Étape 5 : vérifier automatiquement</h2>
 <p>Dans six mois, quelqu’un ajoutera une colonne sans y penser. Deux garde-fous, avec des outils que vous connaissez déjà.</p>
 <p><strong>Un check</strong>, pour qu’aucune colonne personnelle ne soit oubliée. Si le nom d’une colonne ressemble à un contact, un e-mail ou un téléphone, elle doit porter l’étiquette :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb18-1"><a aria-label="1"></a><span class="co">-- checks/donnees_personnelles_signalees.sql</span></span>
-<span id="cb18-2"><a aria-label="2"></a><span class="kw">select</span> node_unique_id</span>
-<span id="cb18-3"><a aria-label="3"></a>     , column_name</span>
-<span id="cb18-4"><a aria-label="4"></a><span class="kw">from</span> {{ info_schema(<span class="st">&#39;node_columns&#39;</span>) }}</span>
-<span id="cb18-5"><a aria-label="5"></a><span class="kw">where</span> regexp_matches(column_name, <span class="st">&#39;_contact$|email|telephone&#39;</span>)</span>
-<span id="cb18-6"><a aria-label="6"></a>    <span class="kw">and</span> <span class="kw">not</span> <span class="fu">coalesce</span>(list_contains(tags, <span class="st">&#39;donnee_personnelle&#39;</span>), <span class="kw">false</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb19-1"><a aria-label="1"></a><span class="co">-- checks/donnees_personnelles_signalees.sql</span></span>
+<span id="cb19-2"><a aria-label="2"></a><span class="kw">select</span> node_unique_id</span>
+<span id="cb19-3"><a aria-label="3"></a>     , column_name</span>
+<span id="cb19-4"><a aria-label="4"></a><span class="kw">from</span> {{ info_schema(<span class="st">&#39;node_columns&#39;</span>) }}</span>
+<span id="cb19-5"><a aria-label="5"></a><span class="kw">where</span> regexp_matches(column_name, <span class="st">&#39;_contact$|email|telephone&#39;</span>)</span>
+<span id="cb19-6"><a aria-label="6"></a>    <span class="kw">and</span> <span class="kw">not</span> <span class="fu">coalesce</span>(list_contains(tags, <span class="st">&#39;donnee_personnelle&#39;</span>), <span class="kw">false</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Il ne voit que les colonnes <strong>déclarées</strong> dans le YAML : raison de plus pour les documenter.</p>
 <p><strong>Un test générique</strong>, pour repérer un e-mail ou un numéro de téléphone dans une colonne de texte :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb19-1"><a aria-label="1"></a><span class="co">-- tests/generic/sans_coordonnees.sql</span></span>
-<span id="cb19-2"><a aria-label="2"></a>{% test sans_coordonnees(model, column_name) %}</span>
-<span id="cb19-3"><a aria-label="3"></a></span>
-<span id="cb19-4"><a aria-label="4"></a><span class="kw">select</span> {{ column_name }}</span>
-<span id="cb19-5"><a aria-label="5"></a><span class="kw">from</span> {{ model }}</span>
-<span id="cb19-6"><a aria-label="6"></a><span class="kw">where</span> regexp_matches({{ column_name }}, <span class="st">&#39;@|([0-9]{2}[ .-]?){5}&#39;</span>)</span>
-<span id="cb19-7"><a aria-label="7"></a></span>
-<span id="cb19-8"><a aria-label="8"></a>{% endtest %}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb20-1"><a aria-label="1"></a><span class="co">-- tests/generic/sans_coordonnees.sql</span></span>
+<span id="cb20-2"><a aria-label="2"></a>{% test sans_coordonnees(model, column_name) %}</span>
+<span id="cb20-3"><a aria-label="3"></a></span>
+<span id="cb20-4"><a aria-label="4"></a><span class="kw">select</span> {{ column_name }}</span>
+<span id="cb20-5"><a aria-label="5"></a><span class="kw">from</span> {{ model }}</span>
+<span id="cb20-6"><a aria-label="6"></a><span class="kw">where</span> regexp_matches({{ column_name }}, <span class="st">&#39;@|([0-9]{2}[ .-]?){5}&#39;</span>)</span>
+<span id="cb20-7"><a aria-label="7"></a></span>
+<span id="cb20-8"><a aria-label="8"></a>{% endtest %}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Ajoutez-le sur <code>motif</code>, dans <code>models/staging/_reclamations.yml</code>, parmi les colonnes de <code>stg_reclamations</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb20-1"><a aria-label="1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> stg_reclamations</span></span>
-<span id="cb20-2"><a aria-label="2"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
-<span id="cb20-3"><a aria-label="3"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> motif</span></span>
-<span id="cb20-4"><a aria-label="4"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
-<span id="cb20-5"><a aria-label="5"></a><span class="at">          </span><span class="kw">-</span><span class="at"> sans_coordonnees</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb21-1"><a aria-label="1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> stg_reclamations</span></span>
+<span id="cb21-2"><a aria-label="2"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb21-3"><a aria-label="3"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> motif</span></span>
+<span id="cb21-4"><a aria-label="4"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
+<span id="cb21-5"><a aria-label="5"></a><span class="at">          </span><span class="kw">-</span><span class="at"> sans_coordonnees</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
 <p><strong>Sortie attendue</strong></p>
 </div>
 <div class="callout-content">
-<pre><code>Passed [  0.02s] check donnees_personnelles_signalees
+<pre><code>Passed [  0.01s] check donnees_personnelles_signalees
+Passed [  0.01s] check marts_prefixes
 Passed [  0.01s] check modeles_documentes
-Passed test  sans_coordonnees_stg_reclamations_motif [19 of 41 in 0.03s]
+Passed test  sans_coordonnees_stg_reclamations_motif [21 of 43 in 0.02s]
 ==================== Execution Summary =====================
-Summary: 41 total | 41 success</code></pre>
+Summary: 43 total | 43 success</code></pre>
 </div>
 </div>
 </div>
@@ -1961,7 +1962,7 @@ Summary: 41 total | 41 success</code></pre>
 </div>
 <div class="callout-content">
 <p>Non. Il aurait trouvé « Rappeler Marc au 06 39 98 31 35 avant midi », mais pas « Inès Garcia est en congé maladie jusqu’à lundi ». Aucun motif simple ne reconnaît un nom ou une information de santé.</p>
-<p>Un test attrape des erreurs, il ne rend pas une donnée sûre. Le texte libre reste donc dans un schéma fermé : <code>raw</code>, ou <code>verbatims</code> s’il y a un projet qui en a besoin.</p>
+<p>Un test attrape des erreurs, il ne rend pas une donnée sûre. Le texte libre reste donc dans <code>raw</code>, la couche fermée.</p>
 </div>
 </div>
 </div>
@@ -1994,7 +1995,6 @@ Summary: 41 total | 41 success</code></pre>
 <li>La première question n’est pas « comment cacher ? » mais « <strong>qui en a besoin ?</strong> ».</li>
 <li><code>raw</code> contient tout, donc c’est la couche la plus <strong>fermée</strong>.</li>
 <li>On ne reprend dans le staging que ce qui sert, et surtout pas le texte libre.</li>
-<li>Pour analyser du texte libre, on le masque, on l’isole dans un schéma fermé, et on ne diffuse que le <strong>résultat</strong>.</li>
 <li>Une clé remplace la personne : on peut toujours compter et joindre.</li>
 <li>Le nom et l’e-mail restent dans une <strong>dimension</strong>, et la base ferme ces <strong>colonnes</strong> à ceux qui n’en ont pas besoin.</li>
 <li>L’étiquette <code>donnee_personnelle</code> signale une colonne, elle ne la protège pas.</li>

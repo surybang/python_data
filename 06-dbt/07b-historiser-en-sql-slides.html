@@ -1465,10 +1465,17 @@ margin-right: 0; }
 <span id="cb8-7"><a aria-label="7"></a>    <span class="kw">partition</span> <span class="kw">by</span> id_fournisseur</span>
 <span id="cb8-8"><a aria-label="8"></a>    <span class="kw">order</span> <span class="kw">by</span> _valid_from <span class="kw">desc</span></span>
 <span id="cb8-9"><a aria-label="9"></a>) <span class="op">=</span> <span class="dv">1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Cette table sert dans toutes les jointures. Si un fournisseur y apparaissait trois fois, ses commandes seraient comptées <strong>trois fois</strong>, sans aucune erreur. On protège donc son grain, dans <code>_marts.yml</code>, juste sous <code>models:</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb9-1"><a aria-label="1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> dim_fournisseurs</span></span>
+<span id="cb9-2"><a aria-label="2"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb9-3"><a aria-label="3"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_fournisseur</span></span>
+<span id="cb9-4"><a aria-label="4"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
+<span id="cb9-5"><a aria-label="5"></a><span class="at">          </span><span class="kw">-</span><span class="at"> unique</span></span>
+<span id="cb9-6"><a aria-label="6"></a><span class="at">          </span><span class="kw">-</span><span class="at"> not_null</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Le snapshot ne sert plus. Supprimez le dossier <code>snapshots/</code>, puis le bloc <code>snapshots:</code> à la fin de <code>dbt_project.yml</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a aria-label="1"></a><span class="fu">rm</span> <span class="at">-r</span> snapshots</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span>
-<span id="cb10-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 10 <span class="at">--inline</span> <span class="st">&quot;select * from {{ ref(&#39;dim_fournisseurs_histo&#39;) }} order by id_fournisseur, _valid_from&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a aria-label="1"></a><span class="fu">rm</span> <span class="at">-r</span> snapshots</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span>
+<span id="cb11-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 10 <span class="at">--inline</span> <span class="st">&quot;select * from {{ ref(&#39;dim_fournisseurs_histo&#39;) }} order by id_fournisseur, _valid_from&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1494,11 +1501,11 @@ margin-right: 0; }
 <h2>Étape 4 : le raccourci qui ne marche pas</h2>
 <h3 id="à-vous-de-réfléchir-1">🧠 À vous de réfléchir</h3>
 <p>Un collègue propose une version bien plus courte :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb12-1"><a aria-label="1"></a><span class="kw">select</span> id_fournisseur</span>
-<span id="cb12-2"><a aria-label="2"></a>     , delai_promis_jours</span>
-<span id="cb12-3"><a aria-label="3"></a>     , <span class="fu">min</span>(_as_of_date) <span class="kw">as</span> _valid_from</span>
-<span id="cb12-4"><a aria-label="4"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
-<span id="cb12-5"><a aria-label="5"></a><span class="kw">group</span> <span class="kw">by</span> id_fournisseur, delai_promis_jours</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb13-1"><a aria-label="1"></a><span class="kw">select</span> id_fournisseur</span>
+<span id="cb13-2"><a aria-label="2"></a>     , delai_promis_jours</span>
+<span id="cb13-3"><a aria-label="3"></a>     , <span class="fu">min</span>(_as_of_date) <span class="kw">as</span> _valid_from</span>
+<span id="cb13-4"><a aria-label="4"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
+<span id="cb13-5"><a aria-label="5"></a><span class="kw">group</span> <span class="kw">by</span> id_fournisseur, delai_promis_jours</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Sur nos données, elle donne les bonnes dates de début. En décembre, BoisPlus n’arrive pas à tenir et <strong>revient à 5 jours</strong>. Que se passe-t-il ?</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -1515,22 +1522,22 @@ margin-right: 0; }
 </div>
 </div>
 <p>Ce cas arrivera un jour. Autant l’écrire dans un test unitaire, à la fin de <code>_marts.yml</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb13-1"><a aria-label="1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> test_versions_fournisseurs</span></span>
-<span id="cb13-2"><a aria-label="2"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Une valeur qui revient ouvre une nouvelle version, une photo identique n&#39;en ouvre pas.&quot;</span></span>
-<span id="cb13-3"><a aria-label="3"></a><span class="at">    </span><span class="fu">model</span><span class="kw">:</span><span class="at"> dim_fournisseurs_histo</span></span>
-<span id="cb13-4"><a aria-label="4"></a><span class="at">    </span><span class="fu">given</span><span class="kw">:</span></span>
-<span id="cb13-5"><a aria-label="5"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">input</span><span class="kw">:</span><span class="at"> ref(&#39;stg_fournisseurs&#39;)</span></span>
-<span id="cb13-6"><a aria-label="6"></a><span class="at">        </span><span class="fu">rows</span><span class="kw">:</span></span>
-<span id="cb13-7"><a aria-label="7"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">nom_fournisseur</span><span class="kw">:</span><span class="at"> BoisPlus</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_as_of_date</span><span class="kw">:</span><span class="at"> 2026-09-01</span><span class="kw">}</span></span>
-<span id="cb13-8"><a aria-label="8"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">nom_fournisseur</span><span class="kw">:</span><span class="at"> BoisPlus</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_as_of_date</span><span class="kw">:</span><span class="at"> 2026-10-01</span><span class="kw">}</span></span>
-<span id="cb13-9"><a aria-label="9"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">nom_fournisseur</span><span class="kw">:</span><span class="at"> BoisPlus</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">8</span><span class="kw">,</span><span class="at"> </span><span class="fu">_as_of_date</span><span class="kw">:</span><span class="at"> 2026-11-01</span><span class="kw">}</span></span>
-<span id="cb13-10"><a aria-label="10"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">nom_fournisseur</span><span class="kw">:</span><span class="at"> BoisPlus</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_as_of_date</span><span class="kw">:</span><span class="at"> 2026-12-01</span><span class="kw">}</span></span>
-<span id="cb13-11"><a aria-label="11"></a><span class="at">    </span><span class="fu">expect</span><span class="kw">:</span></span>
-<span id="cb13-12"><a aria-label="12"></a><span class="at">      </span><span class="fu">rows</span><span class="kw">:</span></span>
-<span id="cb13-13"><a aria-label="13"></a><span class="at">        </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_from</span><span class="kw">:</span><span class="at"> 2026-09-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_to</span><span class="kw">:</span><span class="at"> 2026-11-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_is_current</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span><span class="kw">}</span></span>
-<span id="cb13-14"><a aria-label="14"></a><span class="at">        </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">8</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_from</span><span class="kw">:</span><span class="at"> 2026-11-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_to</span><span class="kw">:</span><span class="at"> 2026-12-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_is_current</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span><span class="kw">}</span></span>
-<span id="cb13-15"><a aria-label="15"></a><span class="at">        </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_from</span><span class="kw">:</span><span class="at"> 2026-12-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_to</span><span class="kw">:</span><span class="at"> 9999-12-31</span><span class="kw">,</span><span class="at"> </span><span class="fu">_is_current</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span><span class="kw">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt test <span class="at">-s</span> test_versions_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb14-1"><a aria-label="1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> test_versions_fournisseurs</span></span>
+<span id="cb14-2"><a aria-label="2"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Une valeur qui revient ouvre une nouvelle version, une photo identique n&#39;en ouvre pas.&quot;</span></span>
+<span id="cb14-3"><a aria-label="3"></a><span class="at">    </span><span class="fu">model</span><span class="kw">:</span><span class="at"> dim_fournisseurs_histo</span></span>
+<span id="cb14-4"><a aria-label="4"></a><span class="at">    </span><span class="fu">given</span><span class="kw">:</span></span>
+<span id="cb14-5"><a aria-label="5"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">input</span><span class="kw">:</span><span class="at"> ref(&#39;stg_fournisseurs&#39;)</span></span>
+<span id="cb14-6"><a aria-label="6"></a><span class="at">        </span><span class="fu">rows</span><span class="kw">:</span></span>
+<span id="cb14-7"><a aria-label="7"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">nom_fournisseur</span><span class="kw">:</span><span class="at"> BoisPlus</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_as_of_date</span><span class="kw">:</span><span class="at"> 2026-09-01</span><span class="kw">}</span></span>
+<span id="cb14-8"><a aria-label="8"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">nom_fournisseur</span><span class="kw">:</span><span class="at"> BoisPlus</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_as_of_date</span><span class="kw">:</span><span class="at"> 2026-10-01</span><span class="kw">}</span></span>
+<span id="cb14-9"><a aria-label="9"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">nom_fournisseur</span><span class="kw">:</span><span class="at"> BoisPlus</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">8</span><span class="kw">,</span><span class="at"> </span><span class="fu">_as_of_date</span><span class="kw">:</span><span class="at"> 2026-11-01</span><span class="kw">}</span></span>
+<span id="cb14-10"><a aria-label="10"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">nom_fournisseur</span><span class="kw">:</span><span class="at"> BoisPlus</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_as_of_date</span><span class="kw">:</span><span class="at"> 2026-12-01</span><span class="kw">}</span></span>
+<span id="cb14-11"><a aria-label="11"></a><span class="at">    </span><span class="fu">expect</span><span class="kw">:</span></span>
+<span id="cb14-12"><a aria-label="12"></a><span class="at">      </span><span class="fu">rows</span><span class="kw">:</span></span>
+<span id="cb14-13"><a aria-label="13"></a><span class="at">        </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_from</span><span class="kw">:</span><span class="at"> 2026-09-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_to</span><span class="kw">:</span><span class="at"> 2026-11-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_is_current</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span><span class="kw">}</span></span>
+<span id="cb14-14"><a aria-label="14"></a><span class="at">        </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">8</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_from</span><span class="kw">:</span><span class="at"> 2026-11-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_to</span><span class="kw">:</span><span class="at"> 2026-12-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_is_current</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span><span class="kw">}</span></span>
+<span id="cb14-15"><a aria-label="15"></a><span class="at">        </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="fu">id_fournisseur</span><span class="kw">:</span><span class="at"> F02</span><span class="kw">,</span><span class="at"> </span><span class="fu">delai_promis_jours</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_from</span><span class="kw">:</span><span class="at"> 2026-12-01</span><span class="kw">,</span><span class="at"> </span><span class="fu">_valid_to</span><span class="kw">:</span><span class="at"> 9999-12-31</span><span class="kw">,</span><span class="at"> </span><span class="fu">_is_current</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span><span class="kw">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt test <span class="at">-s</span> test_versions_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1548,13 +1555,13 @@ Summary: 1 total | 1 success</code></pre>
 <section id="étape-5-la-photo-qui-narrive-pas" class="slide level2 scrollable">
 <h2>Étape 5 : la photo qui n’arrive pas</h2>
 <p>Tout repose maintenant sur les photos. Le jour où le fichier de décembre n’arrive pas, rien ne plante : dbt recalcule tranquillement avec celui de novembre, et tous les tests passent. dbt a un outil pour ça, et il ne demande <strong>aucun SQL</strong> : la <strong>fraîcheur</strong> des sources. On indique quelle date regarder et l’âge à ne pas dépasser. Dans <code>_sources.yml</code>, complétez la table <code>fournisseurs</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb16-1"><a aria-label="1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> fournisseurs</span></span>
-<span id="cb16-2"><a aria-label="2"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
-<span id="cb16-3"><a aria-label="3"></a><span class="at">          </span><span class="fu">loaded_at_field</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;cast(_as_of_date as timestamptz)&quot;</span></span>
-<span id="cb16-4"><a aria-label="4"></a><span class="at">          </span><span class="fu">freshness</span><span class="kw">:</span></span>
-<span id="cb16-5"><a aria-label="5"></a><span class="at">            </span><span class="fu">warn_after</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">count</span><span class="kw">:</span><span class="at"> </span><span class="dv">35</span><span class="kw">,</span><span class="at"> </span><span class="fu">period</span><span class="kw">:</span><span class="at"> day</span><span class="kw">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb17-1"><a aria-label="1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> fournisseurs</span></span>
+<span id="cb17-2"><a aria-label="2"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb17-3"><a aria-label="3"></a><span class="at">          </span><span class="fu">loaded_at_field</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;cast(_as_of_date as timestamptz)&quot;</span></span>
+<span id="cb17-4"><a aria-label="4"></a><span class="at">          </span><span class="fu">freshness</span><span class="kw">:</span></span>
+<span id="cb17-5"><a aria-label="5"></a><span class="at">            </span><span class="fu">warn_after</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">count</span><span class="kw">:</span><span class="at"> </span><span class="dv">35</span><span class="kw">,</span><span class="at"> </span><span class="fu">period</span><span class="kw">:</span><span class="at"> day</span><span class="kw">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>On attend une photo par mois : 35 jours laissent un peu de marge. Le <code>cast</code> est nécessaire, car dbt veut une date <strong>avec une heure</strong>.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt source freshness</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt source freshness</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1597,28 +1604,28 @@ Summary: 1 total | 1 success</code></pre>
 <h2>Étape 6 : la photo oubliée au milieu</h2>
 <p>La fraîcheur ne regarde que la photo la <strong>plus récente</strong>. Si octobre n’a jamais été chargé mais que novembre est là, elle ne voit rien. Le calcul non plus : il compare novembre à septembre, et un changement d’octobre serait daté de novembre.</p>
 <p>Pour ce trou-là, il faut un test :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb19-1"><a aria-label="1"></a><span class="co">-- tests/assert_aucune_photo_manquante.sql</span></span>
-<span id="cb19-2"><a aria-label="2"></a><span class="co">-- Les photos des fournisseurs doivent se suivre, un mois après l&#39;autre.</span></span>
-<span id="cb19-3"><a aria-label="3"></a><span class="kw">with</span> photos <span class="kw">as</span> (</span>
-<span id="cb19-4"><a aria-label="4"></a></span>
-<span id="cb19-5"><a aria-label="5"></a>    <span class="kw">select</span> <span class="kw">distinct</span> _as_of_date</span>
-<span id="cb19-6"><a aria-label="6"></a>    <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
-<span id="cb19-7"><a aria-label="7"></a></span>
-<span id="cb19-8"><a aria-label="8"></a>)</span>
-<span id="cb19-9"><a aria-label="9"></a></span>
-<span id="cb19-10"><a aria-label="10"></a>, ecarts <span class="kw">as</span> (</span>
-<span id="cb19-11"><a aria-label="11"></a></span>
-<span id="cb19-12"><a aria-label="12"></a>    <span class="kw">select</span> _as_of_date</span>
-<span id="cb19-13"><a aria-label="13"></a>         , <span class="fu">lag</span>(_as_of_date) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> _as_of_date) <span class="kw">as</span> _previous_date</span>
-<span id="cb19-14"><a aria-label="14"></a>    <span class="kw">from</span> photos</span>
-<span id="cb19-15"><a aria-label="15"></a></span>
-<span id="cb19-16"><a aria-label="16"></a>)</span>
-<span id="cb19-17"><a aria-label="17"></a></span>
-<span id="cb19-18"><a aria-label="18"></a><span class="kw">select</span> _previous_date</span>
-<span id="cb19-19"><a aria-label="19"></a>     , _as_of_date</span>
-<span id="cb19-20"><a aria-label="20"></a><span class="kw">from</span> ecarts</span>
-<span id="cb19-21"><a aria-label="21"></a><span class="kw">where</span> _as_of_date <span class="op">&gt;</span> _previous_date <span class="op">+</span> <span class="dt">interval</span> <span class="dv">1</span> <span class="dt">month</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb20-1"><a aria-label="1"></a><span class="co">-- tests/assert_aucune_photo_manquante.sql</span></span>
+<span id="cb20-2"><a aria-label="2"></a><span class="co">-- Les photos des fournisseurs doivent se suivre, un mois après l&#39;autre.</span></span>
+<span id="cb20-3"><a aria-label="3"></a><span class="kw">with</span> photos <span class="kw">as</span> (</span>
+<span id="cb20-4"><a aria-label="4"></a></span>
+<span id="cb20-5"><a aria-label="5"></a>    <span class="kw">select</span> <span class="kw">distinct</span> _as_of_date</span>
+<span id="cb20-6"><a aria-label="6"></a>    <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
+<span id="cb20-7"><a aria-label="7"></a></span>
+<span id="cb20-8"><a aria-label="8"></a>)</span>
+<span id="cb20-9"><a aria-label="9"></a></span>
+<span id="cb20-10"><a aria-label="10"></a>, ecarts <span class="kw">as</span> (</span>
+<span id="cb20-11"><a aria-label="11"></a></span>
+<span id="cb20-12"><a aria-label="12"></a>    <span class="kw">select</span> _as_of_date</span>
+<span id="cb20-13"><a aria-label="13"></a>         , <span class="fu">lag</span>(_as_of_date) <span class="kw">over</span> (<span class="kw">order</span> <span class="kw">by</span> _as_of_date) <span class="kw">as</span> _previous_date</span>
+<span id="cb20-14"><a aria-label="14"></a>    <span class="kw">from</span> photos</span>
+<span id="cb20-15"><a aria-label="15"></a></span>
+<span id="cb20-16"><a aria-label="16"></a>)</span>
+<span id="cb20-17"><a aria-label="17"></a></span>
+<span id="cb20-18"><a aria-label="18"></a><span class="kw">select</span> _previous_date</span>
+<span id="cb20-19"><a aria-label="19"></a>     , _as_of_date</span>
+<span id="cb20-20"><a aria-label="20"></a><span class="kw">from</span> ecarts</span>
+<span id="cb20-21"><a aria-label="21"></a><span class="kw">where</span> _as_of_date <span class="op">&gt;</span> _previous_date <span class="op">+</span> <span class="dt">interval</span> <span class="dv">1</span> <span class="dt">month</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1626,7 +1633,7 @@ Summary: 1 total | 1 success</code></pre>
 </div>
 <div class="callout-content">
 <pre><code>==================== Execution Summary =====================
-Summary: 30 total | 30 success</code></pre>
+Summary: 32 total | 32 success</code></pre>
 </div>
 </div>
 </div>
@@ -1643,33 +1650,33 @@ Summary: 30 total | 30 success</code></pre>
 <div class="callout-content">
 <p>Pour un fichier tous les jours sans exception, <code>interval 1 day</code> suffit.</p>
 <p>Avec des jours sans fichier, l’écart ne veut plus rien dire : du vendredi au lundi, trois jours, c’est normal. On change de méthode : on dresse la liste des jours <strong>attendus</strong>, et on cherche ceux qui manquent. Les jours fériés viennent d’un seed, <code>jours_feries.csv</code>, avec une colonne <code>jour</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb22-1"><a aria-label="1"></a><span class="kw">with</span> photos <span class="kw">as</span> (</span>
-<span id="cb22-2"><a aria-label="2"></a></span>
-<span id="cb22-3"><a aria-label="3"></a>    <span class="kw">select</span> <span class="kw">distinct</span> _as_of_date</span>
-<span id="cb22-4"><a aria-label="4"></a>    <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
-<span id="cb22-5"><a aria-label="5"></a></span>
-<span id="cb22-6"><a aria-label="6"></a>)</span>
-<span id="cb22-7"><a aria-label="7"></a></span>
-<span id="cb22-8"><a aria-label="8"></a>, calendrier <span class="kw">as</span> (</span>
-<span id="cb22-9"><a aria-label="9"></a></span>
-<span id="cb22-10"><a aria-label="10"></a>    <span class="kw">select</span> <span class="fu">cast</span>(jour <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> jour</span>
-<span id="cb22-11"><a aria-label="11"></a>    <span class="kw">from</span> generate_series(</span>
-<span id="cb22-12"><a aria-label="12"></a>        (<span class="kw">select</span> <span class="fu">min</span>(_as_of_date) <span class="kw">from</span> photos)</span>
-<span id="cb22-13"><a aria-label="13"></a>        , (<span class="kw">select</span> <span class="fu">max</span>(_as_of_date) <span class="kw">from</span> photos)</span>
-<span id="cb22-14"><a aria-label="14"></a>        , <span class="dt">interval</span> <span class="dv">1</span> <span class="dt">day</span></span>
-<span id="cb22-15"><a aria-label="15"></a>    ) <span class="kw">as</span> serie (jour)</span>
-<span id="cb22-16"><a aria-label="16"></a></span>
-<span id="cb22-17"><a aria-label="17"></a>)</span>
-<span id="cb22-18"><a aria-label="18"></a></span>
-<span id="cb22-19"><a aria-label="19"></a><span class="kw">select</span> calendrier.jour <span class="kw">as</span> photo_manquante</span>
-<span id="cb22-20"><a aria-label="20"></a><span class="kw">from</span> calendrier</span>
-<span id="cb22-21"><a aria-label="21"></a><span class="kw">left</span> <span class="kw">join</span> photos</span>
-<span id="cb22-22"><a aria-label="22"></a>    <span class="kw">on</span> calendrier.jour <span class="op">=</span> photos._as_of_date</span>
-<span id="cb22-23"><a aria-label="23"></a><span class="kw">left</span> <span class="kw">join</span> {{ <span class="fu">ref</span>(<span class="st">&#39;jours_feries&#39;</span>) }} <span class="kw">as</span> feries</span>
-<span id="cb22-24"><a aria-label="24"></a>    <span class="kw">on</span> calendrier.jour <span class="op">=</span> feries.jour</span>
-<span id="cb22-25"><a aria-label="25"></a><span class="kw">where</span> photos._as_of_date <span class="kw">is</span> <span class="kw">null</span></span>
-<span id="cb22-26"><a aria-label="26"></a>    <span class="kw">and</span> feries.jour <span class="kw">is</span> <span class="kw">null</span></span>
-<span id="cb22-27"><a aria-label="27"></a>    <span class="kw">and</span> <span class="fu">extract</span>(isodow <span class="kw">from</span> calendrier.jour) <span class="op">&lt;=</span> <span class="dv">5</span>  <span class="co">-- de lundi (1) à vendredi (5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb23-1"><a aria-label="1"></a><span class="kw">with</span> photos <span class="kw">as</span> (</span>
+<span id="cb23-2"><a aria-label="2"></a></span>
+<span id="cb23-3"><a aria-label="3"></a>    <span class="kw">select</span> <span class="kw">distinct</span> _as_of_date</span>
+<span id="cb23-4"><a aria-label="4"></a>    <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_fournisseurs&#39;</span>) }}</span>
+<span id="cb23-5"><a aria-label="5"></a></span>
+<span id="cb23-6"><a aria-label="6"></a>)</span>
+<span id="cb23-7"><a aria-label="7"></a></span>
+<span id="cb23-8"><a aria-label="8"></a>, calendrier <span class="kw">as</span> (</span>
+<span id="cb23-9"><a aria-label="9"></a></span>
+<span id="cb23-10"><a aria-label="10"></a>    <span class="kw">select</span> <span class="fu">cast</span>(jour <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> jour</span>
+<span id="cb23-11"><a aria-label="11"></a>    <span class="kw">from</span> generate_series(</span>
+<span id="cb23-12"><a aria-label="12"></a>        (<span class="kw">select</span> <span class="fu">min</span>(_as_of_date) <span class="kw">from</span> photos)</span>
+<span id="cb23-13"><a aria-label="13"></a>        , (<span class="kw">select</span> <span class="fu">max</span>(_as_of_date) <span class="kw">from</span> photos)</span>
+<span id="cb23-14"><a aria-label="14"></a>        , <span class="dt">interval</span> <span class="dv">1</span> <span class="dt">day</span></span>
+<span id="cb23-15"><a aria-label="15"></a>    ) <span class="kw">as</span> serie (jour)</span>
+<span id="cb23-16"><a aria-label="16"></a></span>
+<span id="cb23-17"><a aria-label="17"></a>)</span>
+<span id="cb23-18"><a aria-label="18"></a></span>
+<span id="cb23-19"><a aria-label="19"></a><span class="kw">select</span> calendrier.jour <span class="kw">as</span> photo_manquante</span>
+<span id="cb23-20"><a aria-label="20"></a><span class="kw">from</span> calendrier</span>
+<span id="cb23-21"><a aria-label="21"></a><span class="kw">left</span> <span class="kw">join</span> photos</span>
+<span id="cb23-22"><a aria-label="22"></a>    <span class="kw">on</span> calendrier.jour <span class="op">=</span> photos._as_of_date</span>
+<span id="cb23-23"><a aria-label="23"></a><span class="kw">left</span> <span class="kw">join</span> {{ <span class="fu">ref</span>(<span class="st">&#39;jours_feries&#39;</span>) }} <span class="kw">as</span> feries</span>
+<span id="cb23-24"><a aria-label="24"></a>    <span class="kw">on</span> calendrier.jour <span class="op">=</span> feries.jour</span>
+<span id="cb23-25"><a aria-label="25"></a><span class="kw">where</span> photos._as_of_date <span class="kw">is</span> <span class="kw">null</span></span>
+<span id="cb23-26"><a aria-label="26"></a>    <span class="kw">and</span> feries.jour <span class="kw">is</span> <span class="kw">null</span></span>
+<span id="cb23-27"><a aria-label="27"></a>    <span class="kw">and</span> <span class="fu">extract</span>(isodow <span class="kw">from</span> calendrier.jour) <span class="op">&lt;=</span> <span class="dv">5</span>  <span class="co">-- de lundi (1) à vendredi (5)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>

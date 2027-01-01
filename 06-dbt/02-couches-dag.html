@@ -724,6 +724,11 @@ Tip
 </ol>
 <p>Chaque étape donne un modèle :</p>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>Modèle</th>
@@ -743,7 +748,7 @@ Tip
 <td>Calculer le délai et le retard</td>
 </tr>
 <tr class="odd">
-<td><code>performance_fournisseurs</code></td>
+<td><code>agg_performance_fournisseurs</code></td>
 <td>fournisseur</td>
 <td>Répondre à la question</td>
 </tr>
@@ -762,11 +767,81 @@ Tip
 <p>C’est le <strong>grain</strong> de la table, vu dans l’introduction. Prenez l’habitude de finir cette phrase avant d’écrire un modèle. Si vous n’y arrivez pas, le modèle n’est pas encore clair.</p>
 </div>
 </div>
-<p>Les préfixes viennent de la modélisation d’entrepôts de données :</p>
-<ul>
-<li><strong><code>dim_</code></strong> pour une <strong>dimension</strong> : ce qui décrit (un fournisseur, un produit, une ville) ;</li>
-<li><strong><code>fct_</code></strong> pour un <strong>fait</strong> : ce qui se passe (une commande, une vente, une livraison).</li>
-</ul>
+<p>Chaque table des marts porte un préfixe, qui dit ce qu’elle est :</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Préfixe</th>
+<th>Sorte de table</th>
+<th>Une ligne par…</th>
+<th>Exemple</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong><code>dim_</code></strong></td>
+<td><strong>Dimension</strong> : ce qui décrit</td>
+<td>fournisseur, produit, ville</td>
+<td><code>dim_fournisseurs</code></td>
+</tr>
+<tr class="even">
+<td><strong><code>fct_</code></strong></td>
+<td><strong>Fait</strong> : ce qui se passe</td>
+<td>commande, vente, livraison</td>
+<td><code>fct_commandes</code></td>
+</tr>
+<tr class="odd">
+<td><strong><code>agg_</code></strong></td>
+<td><strong>Table agrégée</strong> : un résumé, après un <code>group by</code></td>
+<td>groupe</td>
+<td><code>agg_performance_fournisseurs</code></td>
+</tr>
+<tr class="even">
+<td><strong><code>obt_</code></strong></td>
+<td><strong><em>One big table</em></strong> : un fait avec toutes ses descriptions déjà jointes</td>
+<td>commande, vente, livraison</td>
+<td><code>obt_commandes</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Une norme d’équipe
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>dbt n’impose aucun préfixe. <code>dim_</code> et <code>fct_</code> viennent de la modélisation d’entrepôts de données, <code>agg_</code> et <code>obt_</code> sont un choix. Dans ce cours, on applique les quatre <strong>partout</strong>. En voyant le nom d’une table, on sait alors comment s’en servir : on ne joint pas une table agrégée comme une dimension, et on n’additionne pas deux fois un total.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Table agrégée ou OBT ?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Les deux évitent des jointures à ceux qui les lisent, mais elles ne gardent pas la même chose.</p>
+<p>Une OBT garde <strong>tout le détail</strong> : <code>obt_commandes</code> aurait une ligne par commande, avec le nom et le délai promis du fournisseur à côté. On peut encore compter par mois ou par fournisseur.</p>
+<p>Une table agrégée l’a perdu : <code>agg_performance_fournisseurs</code> répond vite, mais on ne peut plus en tirer les retards du mois d’octobre.</p>
+<p>Dans les deux cas, on les construit <strong>à partir</strong> des faits et des dimensions.</p>
+</div>
+</div>
+</div>
 </section>
 <section id="étape-2-configurer-les-couches" class="level2">
 <h2 class="anchored" data-anchor-id="étape-2-configurer-les-couches">Étape 2 : configurer les couches</h2>
@@ -904,7 +979,7 @@ Tip
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir">🧠 À vous de réfléchir</h3>
 <p>Pourquoi un <code>left join</code> plutôt qu’un <code>inner join</code> ? Imaginez qu’une commande porte le fournisseur <code>F09</code>, absent de la table des fournisseurs. Que devient-elle dans chaque cas ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -913,7 +988,7 @@ Tip
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
 <li>Avec un <code>inner join</code>, la commande <strong>disparaît</strong>. Le nombre de commandes baisse, et rien ne vous prévient.</li>
@@ -927,7 +1002,8 @@ Tip
 </section>
 <section id="étape-4-le-modèle-qui-répond" class="level2">
 <h2 class="anchored" data-anchor-id="étape-4-le-modèle-qui-répond">Étape 4 : le modèle qui répond</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/marts/performance_fournisseurs.sql</span></span>
+<p>Il ne sert qu’au service achats. Créez-lui un dossier, <code>models/marts/achats/</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/marts/achats/agg_performance_fournisseurs.sql</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> commandes <span class="kw">as</span> (</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">'fct_commandes'</span>) }}</span>
@@ -956,12 +1032,31 @@ Tip
 <span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>La règle du retard est écrite dans <code>fct_commandes</code>. Ici, on se contente de compter. Le jour où la règle change, il n’y a qu’un fichier à modifier.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Où ranger une table ?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>À la racine de <code>marts/</code>, ce que <strong>tout le monde</strong> partage : <code>dim_fournisseurs</code>, <code>fct_commandes</code>. Dans un dossier, ce qui ne sert qu’à <strong>un métier</strong> :</p>
+<pre><code>models/marts/
+├── dim_fournisseurs.sql
+├── fct_commandes.sql
+└── achats/
+    └── agg_performance_fournisseurs.sql</code></pre>
+<p>Deux modèles ne peuvent pas avoir le même nom, même dans des dossiers différents. Si deux métiers ont chacun leur version d’une table, on ajoute donc le métier dans le nom : <code>dim_compta_fournisseurs_actifs</code>.</p>
+</div>
+</div>
 </section>
 <section id="étape-5-tout-construire" class="level2">
 <h2 class="anchored" data-anchor-id="étape-5-tout-construire">Étape 5 : tout construire</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt run</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt run</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -970,13 +1065,13 @@ Tip
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <pre><code>Succeeded model dev_fho_staging.stg_fournisseurs (view) [2 of 5 in 0.03s]
 Succeeded model dev_fho_staging.stg_commandes (view) [1 of 5 in 0.03s]
 Succeeded model dev_fho_marts.dim_fournisseurs (table) [3 of 5 in 0.02s]
 Succeeded model dev_fho_marts.fct_commandes (table) [4 of 5 in 0.02s]
-Succeeded model dev_fho_marts.performance_fournisseurs (table) [5 of 5 in 0.03s]
+Succeeded model dev_fho_marts.agg_performance_fournisseurs (table) [5 of 5 in 0.03s]
 
 ==================== Execution Summary =====================
 Finished 'run' successfully for target 'dev' [430ms]
@@ -990,10 +1085,10 @@ Summary: 5 total | 5 success</code></pre>
 <p>Regardez l’ordre des lignes et les numéros entre crochets. Vous n’avez écrit nulle part dans quel ordre lancer les modèles.</p>
 <ol type="1">
 <li>Où dbt a-t-il trouvé cet ordre ?</li>
-<li>Que se passerait-il si <code>stg_commandes</code> contenait un <code>ref('performance_fournisseurs')</code> ?</li>
+<li>Que se passerait-il si <code>stg_commandes</code> contenait un <code>ref('agg_performance_fournisseurs')</code> ?</li>
 </ol>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1002,13 +1097,13 @@ Summary: 5 total | 5 success</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>Dans les <code>ref()</code>. Chaque appel crée une flèche entre deux modèles, et dbt suit les flèches.</li>
-<li>On créerait une boucle : <code>stg_commandes</code> attendrait <code>performance_fournisseurs</code>, qui attend <code>fct_commandes</code>, qui attend <code>stg_commandes</code>. Il n’existe plus d’ordre possible. Si vous essayez, dbt refuse de démarrer :</li>
+<li>On créerait une boucle : <code>stg_commandes</code> attendrait <code>agg_performance_fournisseurs</code>, qui attend <code>fct_commandes</code>, qui attend <code>stg_commandes</code>. Il n’existe plus d’ordre possible. Si vous essayez, dbt refuse de démarrer :</li>
 </ol>
-<pre><code>[error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -&gt; [model.commandes.stg_commandes] -&gt; [model.commandes.performance_fournisseurs] -&gt; [model.commandes.fct_commandes]</code></pre>
+<pre><code>[error] [CyclicDependency (dbt1022)]: Cycle detected: [model.commandes.fct_commandes] -&gt; [model.commandes.stg_commandes] -&gt; [model.commandes.agg_performance_fournisseurs] -&gt; [model.commandes.fct_commandes]</code></pre>
 <p>Ce graphe s’appelle le <strong>DAG</strong>, pour <em>directed acyclic graph</em> : un graphe orienté <strong>sans boucle</strong>.</p>
 </div>
 </div>
@@ -1026,7 +1121,7 @@ Summary: 5 total | 5 success</code></pre>
   sf --&gt; df[dim_fournisseurs]
   sc --&gt; fc[fct_commandes]
   df --&gt; fc
-  fc --&gt; pf[performance_fournisseurs]
+  fc --&gt; pf[agg_performance_fournisseurs]
   df --&gt; pf
 </pre>
 </div>
@@ -1038,9 +1133,9 @@ Summary: 5 total | 5 success</code></pre>
 </section>
 <section id="étape-6-répondre-à-votre-responsable" class="level2">
 <h2 class="anchored" data-anchor-id="étape-6-répondre-à-votre-responsable">Étape 6 : répondre à votre responsable</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> performance_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> agg_performance_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-12-contents" aria-controls="callout-12" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -1049,7 +1144,7 @@ Summary: 5 total | 5 success</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div id="callout-12" class="callout-12-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <pre><code>┌────────────────┬─────────────────┬──────────────┬────────────┬─────────────────┐
 │ id_fournisseur ┆ nom_fournisseur ┆ nb_commandes ┆ nb_retards ┆ taux_retard_pct │
@@ -1066,7 +1161,7 @@ Summary: 5 total | 5 success</code></pre>
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-2">🧠 À vous de réfléchir</h3>
 <p>Rédigez en deux phrases la réponse que vous enverriez à votre responsable. Faut-il changer de fournisseur ? Lequel ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-13-contents" aria-controls="callout-13" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1075,7 +1170,7 @@ Summary: 5 total | 5 success</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div id="callout-13" class="callout-13-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Plastico affiche 100 % de retard, mais sur <strong>une seule</strong> commande. Le taux est exact, et il ne veut pas dire grand-chose : la prochaine livraison pourrait le ramener à 50 %.</p>
 <p>Une réponse honnête :</p>
@@ -1123,7 +1218,7 @@ Summary: 5 total | 5 success</code></pre>
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-3">🧠 À vous de réfléchir</h3>
 <p>Vous venez de modifier <code>dim_fournisseurs</code>. Sans rien lancer, écrivez la liste des modèles que relancera <code>uv run dbt run -s dim_fournisseurs+</code>. Vérifiez ensuite avec <code>dbt ls</code>.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-14-contents" aria-controls="callout-14" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1132,12 +1227,12 @@ Summary: 5 total | 5 success</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div id="callout-14" class="callout-14-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt ls <span class="at">-s</span> dim_fournisseurs+</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<pre><code>commandes.marts.dim_fournisseurs
-commandes.marts.fct_commandes
-commandes.marts.performance_fournisseurs</code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt ls <span class="at">-s</span> dim_fournisseurs+</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre><code>commandes.marts.achats.agg_performance_fournisseurs
+commandes.marts.dim_fournisseurs
+commandes.marts.fct_commandes</code></pre>
 <p>Trois modèles. <code>fct_commandes</code> en fait partie, car il lit le délai promis dans la dimension. Les deux modèles de staging, eux, sont <strong>avant</strong> <code>dim_fournisseurs</code> : ils ne bougent pas.</p>
 </div>
 </div>
@@ -1147,9 +1242,9 @@ commandes.marts.performance_fournisseurs</code></pre>
 <section id="étape-8-ce-que-dbt-laisse-derrière-lui" class="level2">
 <h2 class="anchored" data-anchor-id="étape-8-ce-que-dbt-laisse-derrière-lui">Étape 8 : ce que dbt laisse derrière lui</h2>
 <p>Regardons ce que contient la base :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 20 <span class="at">--inline</span> <span class="st">"select table_schema, table_name, table_type from information_schema.tables order by table_schema, table_name"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 20 <span class="at">--inline</span> <span class="st">"select table_schema, table_name, table_type from information_schema.tables order by table_schema, table_name"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-12-contents" aria-controls="callout-12" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-15-contents" aria-controls="callout-15" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -1158,21 +1253,20 @@ commandes.marts.performance_fournisseurs</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-12" class="callout-12-contents callout-collapse collapse">
+<div id="callout-15" class="callout-15-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<pre><code>┌─────────────────┬──────────────────────────┬────────────┐
-│ table_schema    ┆ table_name               ┆ table_type │
-╞═════════════════╪══════════════════════════╪════════════╡
-│ dev_fho         ┆ stg_commandes            ┆ VIEW       │
-│ dev_fho         ┆ stg_fournisseurs         ┆ VIEW       │
-│ dev_fho_marts   ┆ dim_fournisseurs         ┆ BASE TABLE │
-│ dev_fho_marts   ┆ fct_commandes            ┆ BASE TABLE │
-│ dev_fho_marts   ┆ performance_fournisseurs ┆ BASE TABLE │
-│ dev_fho_staging ┆ stg_commandes            ┆ VIEW       │
-│ dev_fho_staging ┆ stg_fournisseurs         ┆ VIEW       │
-│ raw             ┆ commandes                ┆ BASE TABLE │
-│ raw             ┆ fournisseurs             ┆ BASE TABLE │
-└─────────────────┴──────────────────────────┴────────────┘</code></pre>
+<pre><code>┌─────────────────┬──────────────────────────────┬────────────┐
+│ table_schema    ┆ table_name                   ┆ table_type │
+╞═════════════════╪══════════════════════════════╪════════════╡
+│ dev_fho         ┆ stg_commandes                ┆ VIEW       │
+│ dev_fho_marts   ┆ agg_performance_fournisseurs ┆ BASE TABLE │
+│ dev_fho_marts   ┆ dim_fournisseurs             ┆ BASE TABLE │
+│ dev_fho_marts   ┆ fct_commandes                ┆ BASE TABLE │
+│ dev_fho_staging ┆ stg_commandes                ┆ VIEW       │
+│ dev_fho_staging ┆ stg_fournisseurs             ┆ VIEW       │
+│ raw             ┆ commandes                    ┆ BASE TABLE │
+│ raw             ┆ fournisseurs                 ┆ BASE TABLE │
+└─────────────────┴──────────────────────────────┴────────────┘</code></pre>
 </div>
 </div>
 </div>
@@ -1180,7 +1274,7 @@ commandes.marts.performance_fournisseurs</code></pre>
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-4">🧠 À vous de réfléchir</h3>
 <p><code>stg_commandes</code> et <code>stg_fournisseurs</code> apparaissent <strong>deux fois</strong>. D’où viennent les premières ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-13-contents" aria-controls="callout-13" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-16-contents" aria-controls="callout-16" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1189,7 +1283,7 @@ commandes.marts.performance_fournisseurs</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-13" class="callout-13-contents callout-collapse collapse">
+<div id="callout-16" class="callout-16-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Du chapitre 1. À ce moment-là, dbt les avait créées dans <code>dev_fho</code>. Depuis l’étape 2, elles vont dans <code>dev_fho_staging</code>.</p>
 <p>dbt crée et remplace, mais il <strong>ne supprime pas</strong> ce qui ne correspond plus à rien. Un modèle renommé, déplacé ou effacé laisse son ancienne table dans la base. dbt ne s’en occupe plus, et quelqu’un peut continuer à la lire sans le savoir.</p>
@@ -1198,7 +1292,7 @@ commandes.marts.performance_fournisseurs</code></pre>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-14-contents" aria-controls="callout-14" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-17-contents" aria-controls="callout-17" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1207,7 +1301,7 @@ commandes.marts.performance_fournisseurs</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-14" class="callout-14-contents callout-collapse collapse">
+<div id="callout-17" class="callout-17-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Notre projet passe directement du staging aux marts, et c’est très bien. On ajoute une couche <code>intermediate/</code> (préfixe <code>int_</code>) quand un calcul est réutilisé par plusieurs marts, ou quand un mart devient trop long à lire. Vous en aurez besoin au prochain chapitre.</p>
 </div>
@@ -1226,7 +1320,8 @@ commandes.marts.performance_fournisseurs</code></pre>
 <ul>
 <li>On part de la question et on remonte vers les sources.</li>
 <li>Pour chaque modèle, on sait finir la phrase « une ligne par… ».</li>
-<li>Une <strong>dimension</strong> (<code>dim_</code>) décrit, un <strong>fait</strong> (<code>fct_</code>) enregistre ce qui se passe.</li>
+<li>Dans les marts, un préfixe dit ce qu’est la table : <code>dim_</code> décrit, <code>fct_</code> enregistre ce qui se passe, <code>agg_</code> résume, <code>obt_</code> réunit tout.</li>
+<li>À la racine de <code>marts/</code>, ce que tout le monde partage. Dans un dossier, ce qui ne sert qu’à un métier.</li>
 <li>Une règle métier s’écrit à <strong>un seul</strong> endroit.</li>
 <li>On règle la matérialisation et le schéma par dossier, dans <code>dbt_project.yml</code>.</li>
 <li>dbt déduit l’ordre d’exécution des <code>ref()</code> : c’est le <strong>DAG</strong>.</li>

@@ -4458,11 +4458,11 @@ z-index: 1000;
 <p>Ce qui demande de l’expérience, c’est la <strong>modélisation</strong> : décider quelles tables créer, ce que représente une ligne de chacune, et comment elles se relient. dbt construit ce que vous lui demandez, dans le bon ordre. Il ne vous dira pas que la table existe déjà sous un autre nom, ni que deux équipes calculent le même indicateur de deux façons.</p>
 <h3 id="à-vous-de-réfléchir">🧠 À vous de réfléchir</h3>
 <p>Dans une entreprise, deux équipes ont besoin de la liste des <strong>fournisseurs actifs</strong>. Chacune écrit son modèle, sans savoir que l’autre existe :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb1-1"><a aria-label="1"></a><span class="co">-- models/marts/achats_fournisseurs_actifs.sql</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb1-1"><a aria-label="1"></a><span class="co">-- models/marts/achats/dim_achats_fournisseurs_actifs.sql</span></span>
 <span id="cb1-2"><a aria-label="2"></a><span class="kw">select</span> <span class="kw">distinct</span> id_fournisseur</span>
 <span id="cb1-3"><a aria-label="3"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_commandes&#39;</span>) }}</span>
 <span id="cb1-4"><a aria-label="4"></a><span class="kw">where</span> date_commande <span class="op">&gt;=</span> <span class="fu">current_date</span> <span class="op">-</span> <span class="dt">interval</span> <span class="dv">12</span> <span class="dt">month</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb2-1"><a aria-label="1"></a><span class="co">-- models/marts/compta_fournisseurs_actifs.sql</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb2-1"><a aria-label="1"></a><span class="co">-- models/marts/compta/dim_compta_fournisseurs_actifs.sql</span></span>
 <span id="cb2-2"><a aria-label="2"></a><span class="kw">select</span> <span class="kw">distinct</span> id_fournisseur</span>
 <span id="cb2-3"><a aria-label="3"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_factures&#39;</span>) }}</span>
 <span id="cb2-4"><a aria-label="4"></a><span class="kw">where</span> statut <span class="op">=</span> <span class="st">&#39;A PAYER&#39;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -4481,7 +4481,7 @@ z-index: 1000;
 <ul>
 <li>une table <code>dim_fournisseurs</code> partagée, avec <strong>une ligne par fournisseur</strong>, actif ou non</li>
 <li>des colonnes aux noms précis, par exemple <code>a_commande_12_mois</code> et <code>a_facture_a_payer</code>, plutôt qu’un « actif » ambigu</li>
-<li>si un métier a besoin de sa propre liste, un mart dédié <strong>construit à partir de</strong> <code>dim_fournisseurs</code>, avec le métier dans son nom : <code>compta_fournisseurs_actifs</code></li>
+<li>si un métier a besoin de sa propre liste, un mart dédié <strong>construit à partir de</strong> <code>dim_fournisseurs</code>, rangé dans le dossier du métier et avec son nom : <code>marts/compta/dim_compta_fournisseurs_actifs.sql</code></li>
 <li>une description pour chaque définition, et une personne chargée de trancher. (le fameux <strong>Data Owner</strong> 👀)</li>
 </ul>
 <p>Avoir un mart par métier n’est donc pas une erreur. Le problème vient de deux définitions différentes qui portent le même nom, sans que personne ne le sache.</p>
@@ -4678,7 +4678,7 @@ z-index: 1000;
 <span id="cb4-5"><a aria-label="5"></a>     , quantite</span>
 <span id="cb4-6"><a aria-label="6"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">&#39;raw&#39;</span>, <span class="st">&#39;commandes&#39;</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Celui-là s’appuie sur le premier pour compter les commandes par fournisseur :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb5-1"><a aria-label="1"></a><span class="co">-- models/marts/commandes_par_fournisseur.sql</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb5-1"><a aria-label="1"></a><span class="co">-- models/marts/agg_commandes_par_fournisseur.sql</span></span>
 <span id="cb5-2"><a aria-label="2"></a><span class="kw">select</span> id_fournisseur</span>
 <span id="cb5-3"><a aria-label="3"></a>     , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> nb_commandes</span>
 <span id="cb5-4"><a aria-label="4"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;stg_commandes&#39;</span>) }}</span>
@@ -4689,7 +4689,7 @@ z-index: 1000;
 <li><code>ref()</code> désigne un autre <strong>modèle dbt</strong>.</li>
 </ul>
 <p>Au lancement, dbt les remplace par le vrai nom de la table. Surtout, il <strong>enregistre la dépendance</strong>, ce qui lui permet de construire un graphe (le <em>DAG</em>) et de tout lancer dans le bon ordre :</p>
-<pre><code>raw.commandes ──&gt; stg_commandes ──&gt; commandes_par_fournisseur</code></pre>
+<pre><code>raw.commandes ──&gt; stg_commandes ──&gt; agg_commandes_par_fournisseur</code></pre>
 <div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -4731,7 +4731,7 @@ z-index: 1000;
 </tr>
 <tr class="odd">
 <td><strong>Marts</strong></td>
-<td><code>fct_</code>, <code>dim_</code> ou nom métier</td>
+<td><code>dim_</code>, <code>fct_</code>, <code>agg_</code>, <code>obt_</code></td>
 <td>Les tables finales, prêtes pour les tableaux de bord et les analyses.</td>
 </tr>
 </tbody>

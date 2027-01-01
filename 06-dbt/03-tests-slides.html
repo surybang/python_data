@@ -1268,7 +1268,7 @@ margin-right: 0; }
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a>URL <span class="op">=</span> <span class="st">&quot;https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/septembre&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a aria-label="1"></a><span class="ex">uv</span> run ../scripts/load_data.py</span>
 <span id="cb2-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt run</span>
-<span id="cb2-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> performance_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> agg_performance_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1353,7 +1353,7 @@ Passed test  unique_stg_fournisseurs_id_fournisseur [4 of 9 in 0.02s]
 Failed test  unique_stg_commandes_id_commande (models/staging/_staging.yml:8:13) [7 of 9 in 0.01s]
 Succeeded model dev_fho_marts.dim_fournisseurs (table) [3 of 9 in 0.02s]
 Skipped model dev_fho_marts.fct_commandes (table) [8 of 9]
-Skipped model dev_fho_marts.performance_fournisseurs (table) [9 of 9]
+Skipped model dev_fho_marts.agg_performance_fournisseurs (table) [9 of 9]
 
 ====================== Test Failures =======================
 Test failed (2 failed row(s)): unique_stg_commandes_id_commande
@@ -1370,7 +1370,7 @@ Summary: 9 total | 6 success | 1 error | 2 skipped</code></pre>
 <ol type="1">
 <li>Quel test échoue ?</li>
 <li>Quels modèles n’ont <strong>pas</strong> été construits ? Pourquoi <code>dim_fournisseurs</code> l’a-t-il été ?</li>
-<li>Que contient la table <code>performance_fournisseurs</code> en ce moment ?</li>
+<li>Que contient la table <code>agg_performance_fournisseurs</code> en ce moment ?</li>
 </ol>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -1383,7 +1383,7 @@ Summary: 9 total | 6 success | 1 error | 2 skipped</code></pre>
 <div class="callout-content">
 <ol type="1">
 <li><code>unique_stg_commandes_id_commande</code> : deux identifiants sont présents plusieurs fois.</li>
-<li><code>fct_commandes</code> et <code>performance_fournisseurs</code> sont ignorés (<code>Skipped</code>), car ils dépendent de <code>stg_commandes</code>. <code>dim_fournisseurs</code> n’en dépend pas.</li>
+<li><code>fct_commandes</code> et <code>agg_performance_fournisseurs</code> sont ignorés (<code>Skipped</code>), car ils dépendent de <code>stg_commandes</code>. <code>dim_fournisseurs</code> n’en dépend pas.</li>
 <li>Le résultat du <strong>dernier lancement réussi</strong>, celui de l’étape 1. dbt ne l’a pas remplacé.</li>
 </ol>
 <p>C’est l’intérêt de <code>dbt build</code> : il s’arrête <strong>avant</strong> de propager une erreur. Avec <code>dbt run</code> suivi de <code>dbt test</code>, on découvre le problème une fois les tables finales remplacées.</p>
@@ -1523,7 +1523,7 @@ Summary: 9 total | 6 success | 1 error | 2 skipped</code></pre>
 </div>
 <div class="callout-content">
 <pre><code>Failed test  relationships_fct_commandes_id_fournisseur__id_fournisseur__ref_dim_fournisseurs_ (models/marts/_marts.yml:8:13) [11 of 12 in 0.01s]
-Skipped model dev_fho_marts.performance_fournisseurs (table) [12 of 12]
+Skipped model dev_fho_marts.agg_performance_fournisseurs (table) [12 of 12]
 ==================== Execution Summary =====================
 Summary: 12 total | 10 success | 1 error | 1 skipped</code></pre>
 </div>
@@ -1560,7 +1560,7 @@ Summary: 12 total | 10 success | 1 error | 1 skipped</code></pre>
 <li><p><strong><code>f03</code></strong> est une erreur de saisie : des espaces et une minuscule. On sait la corriger sans risque, et c’est le travail du <strong>staging</strong>.</p></li>
 <li><p><strong><code>F09</code></strong> n’existe pas dans le référentiel. Est-ce une faute de frappe pour <code>F02</code> ? Un nouveau fournisseur ? On n’en sait rien, et <strong>on n’invente pas</strong>. On pose la question au service achats.</p></li>
 </ul>
-<p>Voilà pourquoi le total de l’étape 1 tombait juste : deux doublons en trop, et deux commandes perdues par l’<code>inner join</code> de <code>performance_fournisseurs</code>. Les deux erreurs s’annulaient.</p>
+<p>Voilà pourquoi le total de l’étape 1 tombait juste : deux doublons en trop, et deux commandes perdues par l’<code>inner join</code> de <code>agg_performance_fournisseurs</code>. Les deux erreurs s’annulaient.</p>
 <p>Souvenez-vous du <code>left join</code> du chapitre 2 : grâce à lui, ces commandes étaient encore dans <code>fct_commandes</code>, donc visibles.</p>
 </div>
 </div>
@@ -1638,7 +1638,7 @@ Summary: 13 total | 11 success | 2 warn</code></pre>
 </section>
 <section id="étape-7-à-vous-de-jouer" class="slide level2 scrollable">
 <h2>Étape 7 : à vous de jouer</h2>
-<p>Il reste un piège, dans <code>performance_fournisseurs</code> cette fois. Le taux de retard divise par <code>count(*)</code>, donc par <strong>toutes</strong> les commandes, y compris celles qui ne sont pas encore livrées. Une commande en cours compte comme ponctuelle, et le taux est trop bas.</p>
+<p>Il reste un piège, dans <code>agg_performance_fournisseurs</code> cette fois. Le taux de retard divise par <code>count(*)</code>, donc par <strong>toutes</strong> les commandes, y compris celles qui ne sont pas encore livrées. Une commande en cours compte comme ponctuelle, et le taux est trop bas.</p>
 <ol type="1">
 <li>Ajoutez une colonne <code>nb_livrees</code>, le nombre de commandes livrées.</li>
 <li>Calculez le taux sur ce nombre.</li>
@@ -1654,7 +1654,7 @@ Summary: 13 total | 11 success | 2 warn</code></pre>
 </div>
 <div class="callout-content">
 <p><code>count(colonne)</code> ne compte que les valeurs présentes. <code>nullif(x, 0)</code> renvoie une valeur vide quand <code>x</code> vaut 0, ce qui évite une division par zéro : sans livraison, le taux est <strong>inconnu</strong>, pas nul.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb26-1"><a aria-label="1"></a><span class="co">-- models/marts/performance_fournisseurs.sql</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode numberSource sql number-lines code-with-copy"><code class="sourceCode sql"><span id="cb26-1"><a aria-label="1"></a><span class="co">-- models/marts/achats/agg_performance_fournisseurs.sql</span></span>
 <span id="cb26-2"><a aria-label="2"></a><span class="kw">with</span> commandes <span class="kw">as</span> (</span>
 <span id="cb26-3"><a aria-label="3"></a></span>
 <span id="cb26-4"><a aria-label="4"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">&#39;fct_commandes&#39;</span>) }}</span>

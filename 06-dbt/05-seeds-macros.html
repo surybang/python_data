@@ -872,7 +872,7 @@ Summary: 19 total | 18 success | 1 warn</code></pre>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="at">                </span><span class="fu">to</span><span class="kw">:</span><span class="at"> ref('dim_fournisseurs')</span></span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="at">                </span><span class="fu">field</span><span class="kw">:</span><span class="at"> id_fournisseur</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt build</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> performance_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> agg_performance_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1013,7 +1013,7 @@ select * from "commandes"."dev_fho_marts"."dim_fournisseurs"</code></pre>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">round</span>(<span class="fl">100.0</span> <span class="op">*</span> ({{ numerateur }}) <span class="op">/</span> <span class="fu">nullif</span>({{ denominateur }}, <span class="dv">0</span>), <span class="dv">1</span>)</span>
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>{% endmacro %}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Et utilisez-la deux fois :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/marts/performance_fournisseurs.sql</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/marts/achats/agg_performance_fournisseurs.sql</span></span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> commandes <span class="kw">as</span> (</span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">'fct_commandes'</span>) }}</span>
@@ -1045,8 +1045,8 @@ select * from "commandes"."dev_fho_marts"."dim_fournisseurs"</code></pre>
 <span id="cb17-30"><a href="#cb17-30" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb17-31"><a href="#cb17-31" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt build <span class="at">-s</span> performance_fournisseurs</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> performance_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt build <span class="at">-s</span> agg_performance_fournisseurs</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> agg_performance_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1078,7 +1078,7 @@ select * from "commandes"."dev_fho_marts"."dim_fournisseurs"</code></pre>
 <li>Pourquoi <code>'count(*)'</code> est-il entre guillemets ? Que se passerait-il en écrivant <code>pourcentage(nb_livrees, nb_commandes)</code>, sans guillemets ?</li>
 <li>Dans la macro, à quoi servent les parenthèses autour de <code>{ numerateur }</code> ? Pensez à <code>pourcentage('a + b', 'c')</code>.</li>
 </ol>
-<p>Dans le doute, <code>uv run dbt compile -s performance_fournisseurs</code> montre le SQL obtenu.</p>
+<p>Dans le doute, <code>uv run dbt compile -s agg_performance_fournisseurs</code> montre le SQL obtenu.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-12-contents" aria-controls="callout-12" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1106,7 +1106,7 @@ select * from "commandes"."dev_fho_marts"."dim_fournisseurs"</code></pre>
 <h2 class="anchored" data-anchor-id="étape-6-apprendre-la-macro-à-sqlfluff">Étape 6 : apprendre la macro à SQLFluff</h2>
 <p>SQLFluff ne connaît pas encore votre macro :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run sqlfluff lint models</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<pre><code>== [models/marts/performance_fournisseurs.sql] FAIL
+<pre><code>== [models/marts/achats/agg_performance_fournisseurs.sql] FAIL
 L:  21 | P:  15 |  TMP | Undefined jinja template variable: 'pourcentage'
 L:  22 | P:  15 |  TMP | Undefined jinja template variable: 'pourcentage'</code></pre>
 <p>Dites-lui où la trouver, en ajoutant une ligne dans <code>pyproject.toml</code>. Le chemin part de la racine du projet Python :</p>
