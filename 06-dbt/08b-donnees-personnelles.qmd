@@ -34,11 +34,11 @@ Le **délégué à la protection des données** (DPO) dit ce que votre organisat
 
 Ouvrez [`reclamations.csv`](https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/reclamations/reclamations.csv). Voici trois lignes, sans l'identifiant ni la date :
 
-| id_commande | motif | nom_contact | email_contact | telephone_contact | commentaire |
-|---|---|---|---|---|---|
-| 1 | Produit abîmé | Léa Martin | lea.martin@acier-sa.example | 06 39 98 10 20 | |
-| 99 | Produit abîmé | Marc Petit | marc.petit@plastico.example | 06 39 98 31 35 | Rappeler Marc au 06 39 98 31 35 avant midi |
-| 396 | Retard de livraison | Inès Garcia | ines.garcia@cartonnord.example | 06 39 98 38 40 | Inès Garcia est en congé maladie jusqu'à lundi |
+| id_commande | motif | id_contact | nom_contact | email_contact | telephone_contact | commentaire |
+|---|---|---|---|---|---|---|
+| 1 | Produit abîmé | CT-014 | Léa Martin | lea.martin@acier-sa.example | 06 39 98 10 20 | |
+| 99 | Produit abîmé | CT-035 | Marc Petit | marc.petit@plastico.example | 06 39 98 31 35 | Rappeler Marc au 06 39 98 31 35 avant midi |
+| 396 | Retard de livraison | CT-041 | Inès Garcia | ines.garcia@cartonnord.example | 06 39 98 38 40 | Inès Garcia est en congé maladie jusqu'à lundi |
 
 Une **donnée personnelle** est une information qui se rapporte à une personne que l'on peut identifier, directement ou en recoupant.
 
@@ -47,18 +47,18 @@ Une **donnée personnelle** est une information qui se rapporte à une personne 
 La question est : « combien de réclamations par fournisseur, et concernent-elles toujours la même personne ? »
 
 1. Quelles colonnes sont personnelles ?
-2. Lesquelles sont **nécessaires** pour répondre ?
+2. Parmi elles, de laquelle a-t-on **besoin** pour répondre à la question ?
 3. Quelle est la colonne la plus dangereuse ?
 
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
 
-1. `nom_contact`, `email_contact`, `telephone_contact`, et `commentaire`.
-2. **Aucune telle quelle.** Il faut seulement savoir si deux réclamations concernent la **même** personne, pas **qui** elle est.
-3. `commentaire`. Une colonne de texte libre peut contenir n'importe quoi : ici un numéro de téléphone, et même une information de **santé**, que la loi protège encore plus strictement. Personne ne l'avait prévu, et rien dans son nom ne le signale.
+1. `nom_contact`, `email_contact`, `telephone_contact`, `commentaire`, et aussi `id_contact` : il a l'air neutre, mais un collègue qui a accès au logiciel des achats retrouve la personne en une recherche.
+2. **Seulement `id_contact`.** S'il est identique sur deux réclamations, c'est la même personne. Le nom, l'e-mail et le téléphone n'apportent rien de plus. Mais il permet aussi de la retrouver : on le remplacera par une clé à l'étape 4.
+3. `commentaire`. Une colonne de texte libre peut contenir n'importe quoi : ici un numéro de téléphone, et même une information de **santé**, que la loi protège encore plus strictement.
 :::
 
-La meilleure protection est de **ne pas charger** ce dont on n'a pas besoin. On appelle cela la **minimisation**. Le téléphone et le commentaire resteront donc dans le fichier d'origine.
+On ne transmet que ce qui sert à la question. C'est la **minimisation** : le téléphone et le commentaire n'iront pas plus loin que la première couche. Pour une **autre** question, comme analyser les commentaires, le choix serait différent, nous devrions préparer les données d'une manière spécifique pour pouvoir l'exposer.
 
 ## Étape 2 : qui a besoin de voir quoi ?
 
@@ -82,13 +82,18 @@ Pour chaque personne, le nom et l'e-mail du contact sont-ils nécessaires ?
 
 La règle s'appelle le **besoin d'en connaître** : on donne accès à une donnée parce que le travail l'exige, pas parce que c'est plus simple. Traduite en droits :
 
-| Qui | Marts | Staging, avec une clé par personne | Identités |
-|---|---|---|---|
-| Toute l'entreprise | ✅ | ❌ | ❌ |
-| Équipe data | ✅ | ✅ | 🔑 Sur demande justifiée |
-| Les acheteurs concernés | ✅ | ✅ | ✅ |
+| Qui | Marts | Nom et e-mail des contacts | Staging | `raw` |
+|---|---|---|---|---|
+| Toute l'entreprise | ✅ | ❌ | ❌ | ❌ |
+| Les acheteurs concernés | ✅ | ✅ | ❌ | ❌ |
+| Équipe data | ✅ | 🔑 Sur demande justifiée | ✅ Sauf ces colonnes | 🔑 Sur demande justifiée |
+| Le compte qui fait tourner dbt | ✅ | ✅ | ✅ | ✅ |
 
-L'équipe data peut ouvrir les identités quand une tâche l'exige : répondre à un métier, ou vérifier un cas sur le terrain. Mais les modèles et les tableaux du quotidien s'en passent. Et on garde une trace de qui y a accédé, quand et pourquoi.
+Regardez la troisième colonne : on ne ferme pas une table, on ferme des **colonnes**, partout où elles apparaissent. Le reste de la table reste utilisable.
+
+`raw` contient le fichier complet, tel qu'on l'a reçu. C'est donc la couche la plus **fermée** : en temps normal, seul dbt la lit.
+
+L'équipe data peut lire les noms quand une tâche l'exige : répondre à un métier, ou vérifier un cas sur le terrain. Mais les modèles et les tableaux du quotidien s'en passent. Et on garde une trace de qui y a accédé, quand et pourquoi.
 
 :::{.callout-tip}
 ## Envoyer, ou donner accès ?
@@ -97,138 +102,215 @@ Un fichier envoyé par e-mail échappe à tout contrôle : on ne sait plus qui l
 
 :::{.callout-important}
 ## On va faire comme si
-DuckDB n'a ni utilisateurs ni droits d'accès : qui ouvre la base lit tout. Ce chapitre est donc une **démonstration**. On range les données comme on le ferait en entreprise, dans des schémas séparés, et on imagine que chaque schéma n'est ouvert qu'aux bonnes personnes.
+DuckDB n'a ni utilisateurs ni droits d'accès : qui ouvre la base lit tout. Ce chapitre est donc une **démonstration**. On **signale** les colonnes personnelles comme on le ferait en entreprise, et on imagine que la base ne les montre qu'aux bonnes personnes.
 
-Sur une vraie base de données (PostgreSQL, Oracle, Redshift, BigQuery...), ces droits existent et s'écrivent en SQL. Par exemple, sur PostgreSQL et Redshift :
+Une vraie base de données (PostgreSQL, Redshift, BigQuery...) sait fermer une colonne. Par exemple, sur PostgreSQL et Redshift :
 
 ```{.sql}
-grant usage on schema identites to acheteurs;
-grant select on all tables in schema identites to acheteurs;
+grant select (cle_contact) on marts.dim_contacts to equipe_data;
+grant select on marts.dim_contacts to acheteurs;
 ```
 
-La syntaxe change d'une base à l'autre, pas l'idée : on donne un droit **à un groupe**, sur **un schéma**.
+L'équipe data ne lit que la clé, les acheteurs lisent toute la table. La méthode change d'une base à l'autre, pas l'idée : on donne un droit **à un groupe**, sur **des colonnes**.
 :::
 
-## Étape 3 : une clé à la place de la personne
+## Étape 3 : tout charger dans `raw`
 
-On remplace la personne par une **clé** sans signification, tirée au hasard. Le lien entre la clé et le nom est rangé dans une table de **correspondance**, dans un schéma à part, `identites`, que peu de gens peuvent ouvrir :
-
-| Ce que l'équipe data voit au quotidien | Ce que voit l'acheteur |
-|---|---|
-| Réclamation 3, contact `9f2c41d07a3b` | `9f2c41d07a3b` : Marc Petit, marc.petit@plastico.example |
-
-La même personne garde **toujours** la même clé. On peut donc compter, regrouper et joindre, sans savoir de qui il s'agit.
-
-### 🧠 À vous de réfléchir
-
-Faut-il créer ces clés dans un modèle dbt, ou dans le script de chargement ?
-
-:::{.callout-tip collapse="true"}
-## 💡 Voir la solution
-
-Ici, dans le **script**. Toute l'équipe data lit `raw` : si les noms y entrent, tout le monde les voit.
-
-En entreprise, on fait souvent autrement : on charge tout dans `raw`, mais on le **ferme**. Seuls le compte qui fait tourner dbt et quelques personnes habilitées peuvent le lire, et le remplacement se fait dans le staging, ouvert au reste de l'équipe. C'est valable aussi, à condition que ces droits soient vraiment en place. Un `raw` ouvert à tous « en attendant » le reste souvent longtemps.
-:::
+Le script ressemble à celui des commandes. Il ne trie rien et ne cache rien :
 
 ```python
 # scripts/load_reclamations.py
-import secrets
 from datetime import datetime
 from pathlib import Path
 
 import duckdb
 
 URL = "https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/reclamations/reclamations.csv"
-RACINE = Path(__file__).parents[1]
+BASE = Path(__file__).parents[1] / "commandes" / "commandes.duckdb"
 
-# On ne lit que les colonnes utiles : ni téléphone, ni commentaire
-lignes = duckdb.sql(f"""
-    SELECT id_reclamation, id_commande, date_reclamation, motif, nom_contact, email_contact
-    FROM read_csv('{URL}', all_varchar = true)
-""").fetchall()
-
-with duckdb.connect(RACINE / "commandes" / "commandes.duckdb") as base:
-    # 1. La correspondance, dans un schéma À PART, réservé à quelques personnes
-    base.execute("CREATE SCHEMA IF NOT EXISTS identites")
-    base.execute("""
-        CREATE TABLE IF NOT EXISTS identites.contacts (
-            id_contact VARCHAR,
-            nom VARCHAR,
-            email VARCHAR
-        )
+with duckdb.connect(BASE) as connexion:
+    connexion.execute("CREATE SCHEMA IF NOT EXISTS raw")
+    connexion.execute(f"""
+        CREATE OR REPLACE TABLE raw.reclamations AS
+        SELECT *, TIMESTAMP '{datetime.now()}' AS _loaded_at
+        FROM read_csv('{URL}', all_varchar = true)
     """)
-    cles = dict(base.execute("SELECT email, id_contact FROM identites.contacts").fetchall())
 
-    for *_, nom, email in lignes:
-        email = email.strip().lower()
-        if email not in cles:  # une nouvelle personne : on lui tire une clé au hasard
-            cles[email] = secrets.token_hex(6)
-            base.execute("INSERT INTO identites.contacts VALUES (?, ?, ?)", [cles[email], nom, email])
-
-    # 2. Les réclamations, pour les analyses : aucun nom, aucun e-mail
-    maintenant = datetime.now()
-    base.execute("CREATE SCHEMA IF NOT EXISTS raw")
-    base.execute("""
-        CREATE OR REPLACE TABLE raw.reclamations (
-            id_reclamation VARCHAR,
-            id_commande VARCHAR,
-            date_reclamation VARCHAR,
-            motif VARCHAR,
-            id_contact VARCHAR,
-            _loaded_at TIMESTAMP
-        )
-    """)
-    for id_reclamation, id_commande, date, motif, _, email in lignes:
-        id_contact = cles[email.strip().lower()]
-        base.execute(
-            "INSERT INTO raw.reclamations VALUES (?, ?, ?, ?, ?, ?)",
-            [id_reclamation, id_commande, date, motif, id_contact, maintenant],
-        )
-
-print(f"{len(lignes)} réclamations, {len(cles)} contacts")
+print("réclamations chargées")
 ```
 
 ```bash
 uv run python ../scripts/load_reclamations.py
 ```
 
+Déclarez la table dans `_sources.yml`, sous `raw` :
+
+```{.yaml}
+      - name: reclamations
+        description: "Réclamations envoyées aux fournisseurs."
+```
+
+## Étape 4 : une clé à la place de la personne
+
+Dans les tables que tout le monde utilise, on remplace la personne par une **clé** sans signification, `cle_contact`. Le nom et l'e-mail sont rangés dans la dimension `dim_contacts`, dans des colonnes que peu de gens peuvent lire :
+
+| Ce que l'équipe data voit au quotidien | Ce que voit l'acheteur |
+|---|---|
+| Réclamation 3, contact `9f2c41d07a3be815` | `9f2c41d07a3be815` : Marc Petit, marc.petit@plastico.example |
+
+La même personne garde **toujours** la même clé. On peut donc compter, regrouper et joindre, sans savoir de qui il s'agit.
+
+### De quoi partir ?
+
+On va **calculer** la clé à partir d'une information du fichier. Encore faut-il choisir la bonne. Regardez Sophie Dubois :
+
+| date_reclamation | id_contact | nom_contact | email_contact |
+|---|---|---|---|
+| 2026-10-04 | CT-022 | Sophie Dubois | sophie.dubois@boisplus.example |
+| 2026-11-10 | CT-022 | Sophie Dubois | s.dubois@boisplus.example |
+
+### 🧠 À vous de réfléchir
+
+E-mail ou `id_contact` : lequel choisir pour que Sophie garde la même clé ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+`id_contact`. Sophie a changé d'adresse : avec l'e-mail, elle deviendrait **deux personnes**, et le nombre de contacts serait faux.
+
+Un e-mail, un nom ou un téléphone sont des informations **sur** la personne. Elles changent, et on peut vouloir garder leur historique avec des dates de validité, comme le délai de BoisPlus au chapitre 7. La clé, elle, doit rester la même **pendant** ces changements. On part donc d'un identifiant que la source ne modifie jamais (en théorie 👨‍🏫).
+:::
+
+### 🧠 À vous de réfléchir
+
+Un collègue propose de hacher cet identifiant avec `sha256` : le même identifiant donne toujours le même résultat, et on ne peut pas revenir en arrière. Cela suffit-il pour qu'on ne sache pas qui est qui ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Presque. La clé est bien **stable** : rien à mémoriser, on peut tout supprimer et la retrouver à l'identique.
+
+Mais `sha256` est public. Un collègue qui connaît l'`id_contact` de Marc peut refaire le calcul, obtenir sa clé, puis retrouver toutes ses lignes. Il faut y mélanger quelque chose qu'il ne connaît pas : un **secret**.
+:::
+
+### Créer le secret
+
+Un secret est une longue suite de caractères tirée au hasard, **une seule fois**. On le range dans un schéma à part, `coffre`, que seul le compte de dbt peut lire :
+
+```python
+# scripts/create_secret.py
+import secrets
+from pathlib import Path
+
+import duckdb
+
+BASE = Path(__file__).parents[1] / "commandes" / "commandes.duckdb"
+
+with duckdb.connect(BASE) as connexion:
+    connexion.execute("CREATE SCHEMA IF NOT EXISTS coffre")
+    connexion.execute("CREATE TABLE IF NOT EXISTS coffre.secret (valeur VARCHAR)")
+    (existe,) = connexion.execute("SELECT count(*) FROM coffre.secret").fetchone()
+    if existe:
+        print("le secret existe déjà")
+    else:
+        connexion.execute("INSERT INTO coffre.secret VALUES (?)", [secrets.token_hex(32)])
+        print("secret créé")
+```
+
+```bash
+uv run python ../scripts/create_secret.py
+```
+
 :::{.callout-note collapse="true" icon=false}
 ## Sortie attendue
 
 ```
-40 réclamations, 7 contacts
+secret créé
 ```
 :::
 
-`strip()` et `lower()` ne sont pas un détail : le fichier contient `Paul.moreau@...` et ` SOPHIE.DUBOIS@...`. Sans nettoyage, une même personne aurait plusieurs clés.
+:::{.callout-warning}
+## Pourquoi pas une variable d'environnement ?
+dbt sait lire une variable avec `env_var()`. Mais il **écrit** le SQL qu'il exécute dans `target/` et `logs/` : le secret s'y retrouverait en clair. En le lisant dans une table, le SQL ne contient que le **nom** de la table.
+:::
+
+Déclarez cette source à la fin de la partie `sources:` de `_sources.yml`, au même niveau que `raw` :
+
+```{.yaml}
+  - name: coffre
+    description: "Secret utilisé pour calculer les clés. Lu uniquement par le compte de dbt."
+    tables:
+      - name: secret
+```
+
+### Calculer la clé
+
+La clé est calculée **une seule fois**, dans le staging. Tous les modèles suivants la reprennent :
+
+```sql
+-- models/staging/stg_reclamations.sql
+with reclamations as (
+
+    select * from {{ source('raw', 'reclamations') }}
+
+)
+
+, secret as (
+
+    select valeur from {{ source('coffre', 'secret') }}
+
+)
+
+select cast(reclamations.id_reclamation as integer) as id_reclamation
+     , cast(reclamations.id_commande as integer) as id_commande
+     , cast(reclamations.date_reclamation as date) as date_reclamation
+     , reclamations.motif
+     , left(sha256(secret.valeur || reclamations.id_contact), 16) as cle_contact
+     , reclamations.id_contact
+     , reclamations.nom_contact
+     , lower(trim(reclamations.email_contact)) as email_contact
+     , reclamations._loaded_at
+from reclamations
+cross join secret
+```
+
+Le téléphone et le commentaire ne sont pas repris : personne n'en a besoin pour l'instant.
+
+:::{.callout-note}
+## Ce qui peut faire changer la clé
+Même identifiant et même secret donnent toujours la même clé, quels que soient le nom et l'e-mail. Il reste un seul risque : perdre ou remplacer le **secret**. Toutes les clés changeraient d'un coup.
+:::
+
+:::{.callout-important}
+## Et si la source n'a pas d'identifiant ?
+Il n'y a pas de réponse unique à apporter dans ce cas, vous pouvez construire une table de référence à maintenir de votre côté mais vous vous aventurez sur un chemin sinueux.
+:::
+
+### Ranger les noms dans une dimension
+
+```sql
+-- models/marts/dim_contacts.sql
+select cle_contact
+     , id_contact
+     , nom_contact
+     , email_contact
+from {{ ref('stg_reclamations') }}
+qualify row_number() over (
+    partition by cle_contact
+    order by date_reclamation desc, id_reclamation desc
+) = 1
+```
+
+Une ligne par personne, avec son e-mail **le plus récent**. Pour garder aussi les anciens, on ferait une dimension historisée, comme au chapitre 7 bis.
 
 :::{.callout-note}
 ## Pseudonymiser n'est pas anonymiser
-Remplacer un nom par une clé s'appelle la **pseudonymisation**. Avec la correspondance, on peut retrouver la personne : ces données restent donc des **données personnelles**, et le RGPD s'applique toujours. Des données **anonymes** ne permettent plus de retrouver qui que ce soit, par aucun moyen raisonnable. C'est beaucoup plus difficile à obtenir.
+Remplacer un nom par une clé s'appelle la **pseudonymisation**. Avec `dim_contacts`, on peut retrouver la personne : ces données restent donc des **données personnelles**, et le RGPD s'applique toujours. Des données **anonymes** ne permettent plus de retrouver qui que ce soit, par aucun moyen raisonnable. C'est beaucoup plus difficile à obtenir.
 
 Source : [L'anonymisation de données personnelles](https://www.cnil.fr/fr/lanonymisation-de-donnees-personnelles), CNIL.
 :::
 
-## Étape 4 : travailler sans les noms
-
-Côté dbt, rien de particulier : la table arrive déjà protégée. Déclarez-la dans `_sources.yml`, sous `raw` :
-
-```{.yaml}
-      - name: reclamations
-        description: "Réclamations envoyées aux fournisseurs. Les contacts sont remplacés par une clé avant le chargement."
-```
-
-```sql
--- models/staging/stg_reclamations.sql
-select cast(id_reclamation as integer) as id_reclamation
-     , cast(id_commande as integer) as id_commande
-     , cast(date_reclamation as date) as date_reclamation
-     , motif
-     , id_contact
-     , _loaded_at
-from {{ source('raw', 'reclamations') }}
-```
+Le mart demandé n'a besoin que de la clé :
 
 ```sql
 -- models/marts/reclamations_par_fournisseur.sql
@@ -248,7 +330,7 @@ with reclamations as (
 
     select commandes.id_fournisseur
          , count(*) as nb_reclamations
-         , count(distinct reclamations.id_contact) as nb_contacts
+         , count(distinct reclamations.cle_contact) as nb_contacts
     from reclamations
     inner join commandes
         on reclamations.id_commande = commandes.id_commande
@@ -259,13 +341,29 @@ with reclamations as (
 select * from final
 ```
 
-Reste à **signaler** la colonne personnelle, pour que dbt puisse la surveiller. On lui met une étiquette, un `tag` :
+Reste à décrire ces modèles, et à **signaler** les colonnes personnelles pour que dbt puisse les surveiller. On leur met une étiquette, un `tag` :
+
+:::{.callout-note}
+## Un fichier YAML par sujet
+Jusqu'ici, chaque dossier avait un seul fichier pour décrire ses modèles : `_staging.yml`, `_marts.yml`. Cette fois, on en crée un à part, `_reclamations.yml`, qui ne parle que des réclamations.
+
+Pour dbt, c'est pareil : il lit **tous** les fichiers `.yml` du dossier `models/`, quel que soit leur nom. Le découpage est fait pour vous :
+
+| Découpage | Quand le choisir |
+|---|---|
+| Un fichier par **dossier** (`_marts.yml`) | Peu de modèles : tout est au même endroit |
+| Un fichier par **sujet** (`_reclamations.yml`) | Le fichier du dossier devient long, ou un sujet mérite d'être relu à part, comme ici les données personnelles |
+
+Une seule règle : un modèle se décrit dans **un seul** fichier. S'il apparaît dans deux, dbt refuse de démarrer.
+
+Le `_` au début du nom n'a pas de sens particulier pour dbt. C'est simplement plus pratique pour nous car il place ces fichiers en haut du dossier, avant les fichiers `.sql`.
+:::
 
 ```yaml
 # models/staging/_reclamations.yml
 models:
   - name: stg_reclamations
-    description: "Une ligne par réclamation. Aucun nom ni e-mail : chaque contact est représenté par une clé."
+    description: "Une ligne par réclamation. Contient des données personnelles, signalées par une étiquette."
     columns:
       - name: id_reclamation
         data_tests:
@@ -277,12 +375,48 @@ models:
               arguments:
                 to: ref('fct_commandes')
                 field: id_commande
-      - name: id_contact
+      - name: cle_contact
         description: "Clé du contact, toujours la même pour une personne. Reste une donnée personnelle au sens du RGPD."
         config:
           tags: [donnee_personnelle]
         data_tests:
           - not_null
+      - name: id_contact
+        config:
+          tags: [donnee_personnelle]
+      - name: nom_contact
+        config:
+          tags: [donnee_personnelle]
+      - name: email_contact
+        config:
+          tags: [donnee_personnelle]
+```
+
+```yaml
+# models/marts/_reclamations.yml
+models:
+  - name: dim_contacts
+    description: "Une ligne par contact. Le nom et l'e-mail sont réservés aux acheteurs concernés."
+    columns:
+      - name: cle_contact
+        config:
+          tags: [donnee_personnelle]
+        data_tests:
+          - unique
+          - not_null
+      - name: id_contact
+        description: "Identifiant dans le logiciel des achats. Ne change pas quand la personne change d'e-mail."
+        config:
+          tags: [donnee_personnelle]
+        data_tests:
+          - unique
+      - name: nom_contact
+        config:
+          tags: [donnee_personnelle]
+      - name: email_contact
+        description: "Adresse la plus récente."
+        config:
+          tags: [donnee_personnelle]
 
   - name: reclamations_par_fournisseur
     description: "Une ligne par fournisseur ayant reçu au moins une réclamation."
@@ -290,6 +424,13 @@ models:
       - name: nb_contacts
         description: "Nombre de personnes différentes, sans savoir lesquelles."
 ```
+
+:::{.callout-warning}
+## L'étiquette ne ferme rien toute seule
+`tags` est une note pour vous et pour dbt : c'est la **base** qui ferme la colonne. Sur BigQuery par exemple, dbt peut poser le verrou depuis ce même fichier YAML, avec `policy_tags`.
+
+Source : [Labels and tags](https://docs.getdbt.com/reference/resource-configs/bigquery-labels-and-tags), documentation dbt.
+:::
 
 ```bash
 uv run dbt build
@@ -312,7 +453,7 @@ uv run dbt show -s reclamations_par_fournisseur
 ```
 :::
 
-La question a sa réponse : chez Plastico, une seule personne reçoit toutes les réclamations. Et vous n'avez jamais eu besoin de savoir que c'est Marc.
+La question a sa réponse : chez Plastico, une seule personne reçoit toutes les réclamations.
 
 :::{.callout-warning}
 ## Attention aux petits groupes
@@ -321,45 +462,48 @@ La question a sa réponse : chez Plastico, une seule personne reçoit toutes les
 
 ### Et quand il faut vraiment le nom ?
 
-Un acheteur doit rappeler les contacts les plus sollicités, et vous demande la liste. La demande est justifiée. Une jointure avec `identites` suffit, et on ne sort que les colonnes et les lignes utiles :
+Un acheteur doit rappeler les contacts les plus sollicités, et vous demande la liste. La demande est justifiée. Une jointure avec `dim_contacts` suffit, et on ne sort que les colonnes et les lignes utiles :
 
 ```bash
-uv run dbt show --limit 3 --inline "select contacts.nom, contacts.email, count(*) as nb_reclamations from {{ ref('stg_reclamations') }} as reclamations inner join identites.contacts as contacts on reclamations.id_contact = contacts.id_contact group by contacts.nom, contacts.email order by nb_reclamations desc"
+uv run dbt show --limit 3 --inline "select contacts.nom_contact, contacts.email_contact, count(*) as nb_reclamations from {{ ref('stg_reclamations') }} as reclamations inner join {{ ref('dim_contacts') }} as contacts on reclamations.cle_contact = contacts.cle_contact group by contacts.nom_contact, contacts.email_contact order by nb_reclamations desc"
 ```
 
 :::{.callout-note collapse="true" icon=false}
 ## Sortie attendue
 
 ```
-┌───────────────┬────────────────────────────────┬─────────────────┐
-│ nom           ┆ email                          ┆ nb_reclamations │
-╞═══════════════╪════════════════════════════════╪═════════════════╡
-│ Marc Petit    ┆ marc.petit@plastico.example    ┆ 14              │
-│ Sophie Dubois ┆ sophie.dubois@boisplus.example ┆ 10              │
-│ Julie Leroy   ┆ julie.leroy@logipack.example   ┆ 6               │
-└───────────────┴────────────────────────────────┴─────────────────┘
+┌───────────────┬──────────────────────────────┬─────────────────┐
+│ nom_contact   ┆ email_contact                ┆ nb_reclamations │
+╞═══════════════╪══════════════════════════════╪═════════════════╡
+│ Marc Petit    ┆ marc.petit@plastico.example  ┆ 14              │
+│ Sophie Dubois ┆ s.dubois@boisplus.example    ┆ 10              │
+│ Julie Leroy   ┆ julie.leroy@logipack.example ┆ 6               │
+└───────────────┴──────────────────────────────┴─────────────────┘
 ```
 :::
 
-Avec de vrais droits, quelqu'un qui n'a pas accès à `identites` obtiendrait une erreur à la place.
+Avec de vrais droits, quelqu'un qui ne peut pas lire `nom_contact` obtiendrait une erreur à la place.
 
-Remarquez que cette requête n'est **pas** un modèle dbt. Un modèle écrirait les noms dans une table du projet, que toute l'équipe pourrait lire : on aurait défait tout le travail. Si la demande revient souvent, la bonne réponse est une vue dans le schéma `identites`, avec les mêmes droits que la table.
+:::{.callout-warning}
+## `dbt show` laisse une trace
+Ce que `dbt show` affiche est aussi écrit dans `logs/dbt.log`. Les noms s'y trouvent donc en clair. Le dossier `logs/` est déjà ignoré par git, mais pensez à le vider après une demande de ce genre.
+:::
+
+Si la demande revient souvent, on en fait un modèle, pour que l'acheteur se serve lui-même.
 
 ## Étape 5 : vérifier automatiquement
 
 Dans six mois, quelqu'un ajoutera une colonne sans y penser. Deux garde-fous, avec des outils que vous connaissez déjà.
 
-**Un check**, pour qu'aucune colonne signalée comme personnelle n'arrive dans les marts :
+**Un check**, pour qu'aucune colonne personnelle ne soit oubliée. Si le nom d'une colonne ressemble à un contact, un e-mail ou un téléphone, elle doit porter l'étiquette :
 
 ```sql
--- checks/marts_sans_donnee_personnelle.sql
-select colonnes.node_unique_id
-     , colonnes.column_name
-from {{ info_schema('node_columns') }} as colonnes
-inner join {{ info_schema('models') }} as modeles
-    on colonnes.node_unique_id = modeles.unique_id
-where modeles.original_file_path like 'models/marts/%'
-    and list_contains(colonnes.tags, 'donnee_personnelle')
+-- checks/donnees_personnelles_signalees.sql
+select node_unique_id
+     , column_name
+from {{ info_schema('node_columns') }}
+where regexp_matches(column_name, '_contact$|email|telephone')
+    and not coalesce(list_contains(tags, 'donnee_personnelle'), false)
 ```
 
 Il ne voit que les colonnes **déclarées** dans le YAML : raison de plus pour les documenter.
@@ -377,9 +521,11 @@ where regexp_matches({{ column_name }}, '@|([0-9]{2}[ .-]?){5}')
 {% endtest %}
 ```
 
-Ajoutez-le sur `motif`, dans `_reclamations.yml` :
+Ajoutez-le sur `motif`, dans `models/staging/_reclamations.yml`, parmi les colonnes de `stg_reclamations` :
 
 ```{.yaml}
+  - name: stg_reclamations
+    columns:
       - name: motif
         data_tests:
           - sans_coordonnees
@@ -393,94 +539,34 @@ uv run dbt build
 ## Sortie attendue
 
 ```
-Passed [  0.02s] check marts_sans_donnee_personnelle
+Passed [  0.02s] check donnees_personnelles_signalees
 Passed [  0.01s] check modeles_documentes
-Passed test  sans_coordonnees_stg_reclamations_motif [19 of 37 in 0.02s]
+Passed test  sans_coordonnees_stg_reclamations_motif [19 of 41 in 0.03s]
 ==================== Execution Summary =====================
-Summary: 37 total | 37 success
+Summary: 41 total | 41 success
 ```
 :::
 
 ### 🧠 À vous de réfléchir
 
-Ce test aurait-il suffi pour charger la colonne `commentaire` sans risque ?
+Ce test aurait-il suffi pour laisser passer la colonne `commentaire` dans le staging ?
 
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
 
 Non. Il aurait trouvé « Rappeler Marc au 06 39 98 31 35 avant midi », mais pas « Inès Garcia est en congé maladie jusqu'à lundi ». Aucun motif simple ne reconnaît un nom ou une information de santé.
 
-Un test attrape des erreurs, il ne rend pas une donnée sûre. Pour du texte libre, la bonne réponse reste de ne pas le charger.
+Un test attrape des erreurs, il ne rend pas une donnée sûre. Le texte libre reste donc dans un schéma fermé : `raw`, ou `verbatims` s'il y a un projet qui en a besoin.
 :::
-
-## Étape 6 : « supprimez mes données »
-
-Léa Martin quitte Acier SA et demande l'effacement de ses données. Votre organisation a en principe **un mois** pour répondre. Le DPO confirme qu'il faut effacer. Vous supprimez sa ligne dans la table de correspondance :
-
-```bash
-uv run python -c "import duckdb; duckdb.connect('commandes.duckdb').execute(\"DELETE FROM identites.contacts WHERE email = 'lea.martin@acier-sa.example'\")"
-uv run python -c "import duckdb; duckdb.connect('commandes.duckdb').sql('SELECT nom FROM identites.contacts ORDER BY nom').show()"
-```
-
-:::{.callout-note collapse="true" icon=false}
-## Sortie attendue
-
-```
-┌───────────────┐
-│      nom      │
-│    varchar    │
-├───────────────┤
-│ Inès Garcia   │
-│ Julie Leroy   │
-│ Karim Benali  │
-│ Marc Petit    │
-│ Paul Moreau   │
-│ Sophie Dubois │
-└───────────────┘
-```
-:::
-
-Les statistiques n'ont pas bougé, et le lien avec Léa est coupé.
-
-### 🧠 À vous de réfléchir
-
-1. Le lendemain, le script de chargement tourne de nouveau. Que se passe-t-il ?
-2. Où d'autre se trouvent les données de Léa ?
-3. Au chapitre 7 bis, on disait : « le lake garde tout ». Est-ce compatible ?
-
-:::{.callout-tip collapse="true"}
-## 💡 Voir la solution
-
-1. **Elle revient**, avec une nouvelle clé. Le script relit le fichier d'origine, où elle est toujours. Effacer dans la base ne suffit pas : il faut effacer **à la source**, ou tenir une liste des personnes à ignorer à chaque chargement.
-
-2. Il faut faire la liste **avant** d'en avoir besoin :
-
-   | Endroit | Contient Léa ? |
-   |---|---|
-   | `reclamations.csv`, dans le lake | Oui, en clair |
-   | `identites.contacts` | Oui, en clair |
-   | `raw`, staging | Son ancienne clé, qui ne mène plus à personne |
-   | Les sauvegardes | Oui, jusqu'à leur expiration |
-   | Les exports envoyés par e-mail | Personne ne le sait, et c'est le vrai problème |
-
-3. **Non, pas pour les données personnelles.** « Tout garder » vaut pour des commandes, pas pour des personnes : on n'a le droit de conserver leurs données que pendant une durée limitée et justifiée. En pratique, on sépare les fichiers personnels dans une zone du lake à accès restreint, avec une suppression automatique après un délai.
-:::
-
-## Étape 7 : et en entreprise ?
-
-Le rangement ne change pas : un schéma par niveau d'accès. Ce qui s'ajoute, ce sont les **droits**, que l'on ouvre aux groupes du tableau de l'étape 2. Pour des données très sensibles, on peut aller plus loin et mettre les identités dans une base ou un projet séparé, avec d'autres administrateurs.
-
-Deux habitudes comptent plus que l'outil :
-
-- donner l'accès à un **groupe**, jamais à une personne. Quand elle change d'équipe, ses droits partent avec le groupe ;
-- **relire** la liste des accès une ou deux fois par an. On pense à les donner, rarement à les retirer.
 
 :::{.callout-note collapse="true"}
-## Partie avancée, dépliez si vous êtes à l'aise
+## Plus d'infos
 
-**Une clé calculée.** Consulter la correspondance à chaque chargement devient lent avec des millions de personnes. On peut calculer la clé à partir de l'e-mail et d'un **secret**, avec la fonction `hmac` de Python. Un simple `sha256` ne suffit pas : un collègue qui connaît l'e-mail de quelqu'un retrouverait sa clé, puis toutes ses lignes.
+**Une clé tirée au hasard.** On peut aussi attribuer à chaque personne un identifiant au hasard, avec `uuid()`. Il faut alors **se souvenir** de ce qu'on a tiré : une table incrémentale garde les clés déjà données, et n'en tire une que pour les nouvelles personnes. En échange, une fois la ligne effacée, aucun calcul ne permet de retrouver la personne.
 
-**Pas de secret dans dbt.** dbt écrit le SQL qu'il exécute dans `target/` et `logs/`. Un secret lu avec `env_var()` dans un modèle s'y retrouve en clair.
+**Une table à part pour les identités.** Si la base ne sait pas fermer une colonne, ou si les données sont très sensibles, on sort les noms dans une table séparée, rangée dans un schéma que peu de gens peuvent ouvrir.
+
+**Remplacer avant `raw`.** On peut aussi faire le remplacement dans le script de chargement : les noms n'entrent alors jamais dans la base. C'est plus strict, et adapté aux données très sensibles. En échange, on ne peut plus corriger ni recalculer sans repartir du fichier d'origine.
 
 **Des clés différentes par usage.** Si deux projets utilisent la même clé pour une personne, on peut croiser leurs données et en apprendre bien plus sur elle.
 :::
@@ -488,12 +574,16 @@ Deux habitudes comptent plus que l'outil :
 :::{.callout-important}
 ## À retenir
 - La première question n'est pas « comment cacher ? » mais « **qui en a besoin ?** ».
-- On ne charge pas ce qui ne sert à personne, et surtout pas le texte libre.
+- `raw` contient tout, donc c'est la couche la plus **fermée**.
+- On ne reprend dans le staging que ce qui sert, et surtout pas le texte libre.
+- Pour analyser du texte libre, on le masque, on l'isole dans un schéma fermé, et on ne diffuse que le **résultat**.
 - Une clé remplace la personne : on peut toujours compter et joindre.
-- La correspondance entre clé et identité est rangée dans un **schéma à part**, avec un accès restreint.
-- On ne fait jamais un modèle dbt qui recolle les noms aux données.
-- On remplace la personne par une clé **avant d'ouvrir la donnée aux autres** : avant `raw`, ou à la sortie d'un `raw` fermé.
+- Le nom et l'e-mail restent dans une **dimension**, et la base ferme ces **colonnes** à ceux qui n'en ont pas besoin.
+- L'étiquette `donnee_personnelle` signale une colonne, elle ne la protège pas.
+- La clé part d'un identifiant qui **ne change jamais**, pas d'un e-mail ou d'un nom.
+- Elle est **calculée** avec un secret, pour que personne ne puisse refaire le calcul.
+- Le secret ne passe jamais par `env_var()` ni par git.
+- Un identifiant qui **mène à une personne** se remplace par une clé, même s'il a l'air neutre.
 - Des données pseudonymisées restent personnelles.
-- Pour effacer une personne, il faut savoir où sont ses données. On dresse la liste avant qu'elle le demande.
 - On contacte le DPO au début du projet.
 :::
