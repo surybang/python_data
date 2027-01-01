@@ -636,23 +636,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul class="collapse">
   <li><a href="#à-vous-de-réfléchir-1" id="toc-à-vous-de-réfléchir-1" class="nav-link" data-scroll-target="#à-vous-de-réfléchir-1">🧠 À vous de réfléchir</a></li>
   </ul></li>
-  <li><a href="#étape-3-une-clé-à-la-place-de-la-personne" id="toc-étape-3-une-clé-à-la-place-de-la-personne" class="nav-link" data-scroll-target="#étape-3-une-clé-à-la-place-de-la-personne">Étape 3 : une clé à la place de la personne</a>
+  <li><a href="#étape-3-tout-charger-dans-raw" id="toc-étape-3-tout-charger-dans-raw" class="nav-link" data-scroll-target="#étape-3-tout-charger-dans-raw">Étape 3 : tout charger dans <code>raw</code></a></li>
+  <li><a href="#étape-4-une-clé-à-la-place-de-la-personne" id="toc-étape-4-une-clé-à-la-place-de-la-personne" class="nav-link" data-scroll-target="#étape-4-une-clé-à-la-place-de-la-personne">Étape 4 : une clé à la place de la personne</a>
   <ul class="collapse">
+  <li><a href="#de-quoi-partir" id="toc-de-quoi-partir" class="nav-link" data-scroll-target="#de-quoi-partir">De quoi partir ?</a></li>
   <li><a href="#à-vous-de-réfléchir-2" id="toc-à-vous-de-réfléchir-2" class="nav-link" data-scroll-target="#à-vous-de-réfléchir-2">🧠 À vous de réfléchir</a></li>
-  </ul></li>
-  <li><a href="#étape-4-travailler-sans-les-noms" id="toc-étape-4-travailler-sans-les-noms" class="nav-link" data-scroll-target="#étape-4-travailler-sans-les-noms">Étape 4 : travailler sans les noms</a>
-  <ul class="collapse">
+  <li><a href="#à-vous-de-réfléchir-3" id="toc-à-vous-de-réfléchir-3" class="nav-link" data-scroll-target="#à-vous-de-réfléchir-3">🧠 À vous de réfléchir</a></li>
+  <li><a href="#créer-le-secret" id="toc-créer-le-secret" class="nav-link" data-scroll-target="#créer-le-secret">Créer le secret</a></li>
+  <li><a href="#calculer-la-clé" id="toc-calculer-la-clé" class="nav-link" data-scroll-target="#calculer-la-clé">Calculer la clé</a></li>
+  <li><a href="#ranger-les-noms-dans-une-dimension" id="toc-ranger-les-noms-dans-une-dimension" class="nav-link" data-scroll-target="#ranger-les-noms-dans-une-dimension">Ranger les noms dans une dimension</a></li>
   <li><a href="#et-quand-il-faut-vraiment-le-nom" id="toc-et-quand-il-faut-vraiment-le-nom" class="nav-link" data-scroll-target="#et-quand-il-faut-vraiment-le-nom">Et quand il faut vraiment le nom ?</a></li>
   </ul></li>
   <li><a href="#étape-5-vérifier-automatiquement" id="toc-étape-5-vérifier-automatiquement" class="nav-link" data-scroll-target="#étape-5-vérifier-automatiquement">Étape 5 : vérifier automatiquement</a>
   <ul class="collapse">
-  <li><a href="#à-vous-de-réfléchir-3" id="toc-à-vous-de-réfléchir-3" class="nav-link" data-scroll-target="#à-vous-de-réfléchir-3">🧠 À vous de réfléchir</a></li>
-  </ul></li>
-  <li><a href="#étape-6-supprimez-mes-données" id="toc-étape-6-supprimez-mes-données" class="nav-link" data-scroll-target="#étape-6-supprimez-mes-données">Étape 6 : « supprimez mes données »</a>
-  <ul class="collapse">
   <li><a href="#à-vous-de-réfléchir-4" id="toc-à-vous-de-réfléchir-4" class="nav-link" data-scroll-target="#à-vous-de-réfléchir-4">🧠 À vous de réfléchir</a></li>
   </ul></li>
-  <li><a href="#étape-7-et-en-entreprise" id="toc-étape-7-et-en-entreprise" class="nav-link" data-scroll-target="#étape-7-et-en-entreprise">Étape 7 : et en entreprise ?</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/surybang/python_data/edit/main/06-dbt/08b-donnees-personnelles.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/surybang/python_data/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div><div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="08b-donnees-personnelles-slides.html"><i class="bi bi-file-slides"></i>Voir les slides</a></li><li><a href="08b-donnees-personnelles-slides.html"><i class="bi bi-file-slides"></i>RevealJS</a></li></ul></div></nav>
     </div>
@@ -730,17 +728,19 @@ Tip
 <p>Ouvrez <a href="https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/reclamations/reclamations.csv"><code>reclamations.csv</code></a>. Voici trois lignes, sans l’identifiant ni la date :</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
-<col style="width: 16%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>id_commande</th>
 <th>motif</th>
+<th>id_contact</th>
 <th>nom_contact</th>
 <th>email_contact</th>
 <th>telephone_contact</th>
@@ -751,6 +751,7 @@ Tip
 <tr class="odd">
 <td>1</td>
 <td>Produit abîmé</td>
+<td>CT-014</td>
 <td>Léa Martin</td>
 <td>lea.martin@acier-sa.example</td>
 <td>06 39 98 10 20</td>
@@ -759,6 +760,7 @@ Tip
 <tr class="even">
 <td>99</td>
 <td>Produit abîmé</td>
+<td>CT-035</td>
 <td>Marc Petit</td>
 <td>marc.petit@plastico.example</td>
 <td>06 39 98 31 35</td>
@@ -767,6 +769,7 @@ Tip
 <tr class="odd">
 <td>396</td>
 <td>Retard de livraison</td>
+<td>CT-041</td>
 <td>Inès Garcia</td>
 <td>ines.garcia@cartonnord.example</td>
 <td>06 39 98 38 40</td>
@@ -780,7 +783,7 @@ Tip
 <p>La question est : « combien de réclamations par fournisseur, et concernent-elles toujours la même personne ? »</p>
 <ol type="1">
 <li>Quelles colonnes sont personnelles ?</li>
-<li>Lesquelles sont <strong>nécessaires</strong> pour répondre ?</li>
+<li>Parmi elles, de laquelle a-t-on <strong>besoin</strong> pour répondre à la question ?</li>
 <li>Quelle est la colonne la plus dangereuse ?</li>
 </ol>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -796,14 +799,14 @@ Tip
 <div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
-<li><code>nom_contact</code>, <code>email_contact</code>, <code>telephone_contact</code>, et <code>commentaire</code>.</li>
-<li><strong>Aucune telle quelle.</strong> Il faut seulement savoir si deux réclamations concernent la <strong>même</strong> personne, pas <strong>qui</strong> elle est.</li>
-<li><code>commentaire</code>. Une colonne de texte libre peut contenir n’importe quoi : ici un numéro de téléphone, et même une information de <strong>santé</strong>, que la loi protège encore plus strictement. Personne ne l’avait prévu, et rien dans son nom ne le signale.</li>
+<li><code>nom_contact</code>, <code>email_contact</code>, <code>telephone_contact</code>, <code>commentaire</code>, et aussi <code>id_contact</code> : il a l’air neutre, mais un collègue qui a accès au logiciel des achats retrouve la personne en une recherche.</li>
+<li><strong>Seulement <code>id_contact</code>.</strong> S’il est identique sur deux réclamations, c’est la même personne. Le nom, l’e-mail et le téléphone n’apportent rien de plus. Mais il permet aussi de la retrouver : on le remplacera par une clé à l’étape 4.</li>
+<li><code>commentaire</code>. Une colonne de texte libre peut contenir n’importe quoi : ici un numéro de téléphone, et même une information de <strong>santé</strong>, que la loi protège encore plus strictement.</li>
 </ol>
 </div>
 </div>
 </div>
-<p>La meilleure protection est de <strong>ne pas charger</strong> ce dont on n’a pas besoin. On appelle cela la <strong>minimisation</strong>. Le téléphone et le commentaire resteront donc dans le fichier d’origine.</p>
+<p>On ne transmet que ce qui sert à la question. C’est la <strong>minimisation</strong> : le téléphone et le commentaire n’iront pas plus loin que la première couche. Pour une <strong>autre</strong> question, comme analyser les commentaires, le choix serait différent, nous devrions préparer les données d’une manière spécifique pour pouvoir l’exposer.</p>
 </section>
 </section>
 <section id="étape-2-qui-a-besoin-de-voir-quoi" class="level2">
@@ -839,12 +842,20 @@ Tip
 </div>
 <p>La règle s’appelle le <strong>besoin d’en connaître</strong> : on donne accès à une donnée parce que le travail l’exige, pas parce que c’est plus simple. Traduite en droits :</p>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>Qui</th>
 <th>Marts</th>
-<th>Staging, avec une clé par personne</th>
-<th>Identités</th>
+<th>Nom et e-mail des contacts</th>
+<th>Staging</th>
+<th><code>raw</code></th>
 </tr>
 </thead>
 <tbody>
@@ -853,22 +864,34 @@ Tip
 <td>✅</td>
 <td>❌</td>
 <td>❌</td>
+<td>❌</td>
 </tr>
 <tr class="even">
-<td>Équipe data</td>
+<td>Les acheteurs concernés</td>
 <td>✅</td>
 <td>✅</td>
-<td>🔑 Sur demande justifiée</td>
+<td>❌</td>
+<td>❌</td>
 </tr>
 <tr class="odd">
-<td>Les acheteurs concernés</td>
+<td>Équipe data</td>
+<td>✅</td>
+<td>🔑 Sur demande justifiée</td>
+<td>✅ Sauf ces colonnes</td>
+<td>🔑 Sur demande justifiée</td>
+</tr>
+<tr class="even">
+<td>Le compte qui fait tourner dbt</td>
+<td>✅</td>
 <td>✅</td>
 <td>✅</td>
 <td>✅</td>
 </tr>
 </tbody>
 </table>
-<p>L’équipe data peut ouvrir les identités quand une tâche l’exige : répondre à un métier, ou vérifier un cas sur le terrain. Mais les modèles et les tableaux du quotidien s’en passent. Et on garde une trace de qui y a accédé, quand et pourquoi.</p>
+<p>Regardez la troisième colonne : on ne ferme pas une table, on ferme des <strong>colonnes</strong>, partout où elles apparaissent. Le reste de la table reste utilisable.</p>
+<p><code>raw</code> contient le fichier complet, tel qu’on l’a reçu. C’est donc la couche la plus <strong>fermée</strong> : en temps normal, seul dbt la lit.</p>
+<p>L’équipe data peut lire les noms quand une tâche l’exige : répondre à un métier, ou vérifier un cas sur le terrain. Mais les modèles et les tableaux du quotidien s’en passent. Et on garde une trace de qui y a accédé, quand et pourquoi.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -892,18 +915,44 @@ Tip
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>DuckDB n’a ni utilisateurs ni droits d’accès : qui ouvre la base lit tout. Ce chapitre est donc une <strong>démonstration</strong>. On range les données comme on le ferait en entreprise, dans des schémas séparés, et on imagine que chaque schéma n’est ouvert qu’aux bonnes personnes.</p>
-<p>Sur une vraie base de données (PostgreSQL, Oracle, Redshift, BigQuery…), ces droits existent et s’écrivent en SQL. Par exemple, sur PostgreSQL et Redshift :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">grant</span> <span class="kw">usage</span> <span class="kw">on</span> <span class="kw">schema</span> identites <span class="kw">to</span> acheteurs;</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">grant</span> <span class="kw">select</span> <span class="kw">on</span> <span class="kw">all</span> <span class="kw">tables</span> <span class="kw">in</span> <span class="kw">schema</span> identites <span class="kw">to</span> acheteurs;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>La syntaxe change d’une base à l’autre, pas l’idée : on donne un droit <strong>à un groupe</strong>, sur <strong>un schéma</strong>.</p>
+<p>DuckDB n’a ni utilisateurs ni droits d’accès : qui ouvre la base lit tout. Ce chapitre est donc une <strong>démonstration</strong>. On <strong>signale</strong> les colonnes personnelles comme on le ferait en entreprise, et on imagine que la base ne les montre qu’aux bonnes personnes.</p>
+<p>Une vraie base de données (PostgreSQL, Redshift, BigQuery…) sait fermer une colonne. Par exemple, sur PostgreSQL et Redshift :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">grant</span> <span class="kw">select</span> (cle_contact) <span class="kw">on</span> marts.dim_contacts <span class="kw">to</span> equipe_data;</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">grant</span> <span class="kw">select</span> <span class="kw">on</span> marts.dim_contacts <span class="kw">to</span> acheteurs;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>L’équipe data ne lit que la clé, les acheteurs lisent toute la table. La méthode change d’une base à l’autre, pas l’idée : on donne un droit <strong>à un groupe</strong>, sur <strong>des colonnes</strong>.</p>
 </div>
 </div>
 </section>
 </section>
-<section id="étape-3-une-clé-à-la-place-de-la-personne" class="level2">
-<h2 class="anchored" data-anchor-id="étape-3-une-clé-à-la-place-de-la-personne">Étape 3 : une clé à la place de la personne</h2>
-<p>On remplace la personne par une <strong>clé</strong> sans signification, tirée au hasard. Le lien entre la clé et le nom est rangé dans une table de <strong>correspondance</strong>, dans un schéma à part, <code>identites</code>, que peu de gens peuvent ouvrir :</p>
+<section id="étape-3-tout-charger-dans-raw" class="level2">
+<h2 class="anchored" data-anchor-id="étape-3-tout-charger-dans-raw">Étape 3 : tout charger dans <code>raw</code></h2>
+<p>Le script ressemble à celui des commandes. Il ne trie rien et ne cache rien :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># scripts/load_reclamations.py</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> datetime</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> duckdb</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>URL <span class="op">=</span> <span class="st">"https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/reclamations/reclamations.csv"</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>BASE <span class="op">=</span> Path(<span class="va">__file__</span>).parents[<span class="dv">1</span>] <span class="op">/</span> <span class="st">"commandes"</span> <span class="op">/</span> <span class="st">"commandes.duckdb"</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> duckdb.<span class="ex">connect</span>(BASE) <span class="im">as</span> connexion:</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    connexion.execute(<span class="st">"CREATE SCHEMA IF NOT EXISTS raw"</span>)</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    connexion.execute(<span class="ss">f"""</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="ss">        CREATE OR REPLACE TABLE raw.reclamations AS</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="ss">        SELECT *, TIMESTAMP '</span><span class="sc">{</span>datetime<span class="sc">.</span>now()<span class="sc">}</span><span class="ss">' AS _loaded_at</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="ss">        FROM read_csv('</span><span class="sc">{</span>URL<span class="sc">}</span><span class="ss">', all_varchar = true)</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="ss">    """</span>)</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"réclamations chargées"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ../scripts/load_reclamations.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Déclarez la table dans <code>_sources.yml</code>, sous <code>raw</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> reclamations</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Réclamations envoyées aux fournisseurs."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="étape-4-une-clé-à-la-place-de-la-personne" class="level2">
+<h2 class="anchored" data-anchor-id="étape-4-une-clé-à-la-place-de-la-personne">Étape 4 : une clé à la place de la personne</h2>
+<p>Dans les tables que tout le monde utilise, on remplace la personne par une <strong>clé</strong> sans signification, <code>cle_contact</code>. Le nom et l’e-mail sont rangés dans la dimension <code>dim_contacts</code>, dans des colonnes que peu de gens peuvent lire :</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -917,15 +966,43 @@ Tip
 </thead>
 <tbody>
 <tr class="odd">
-<td>Réclamation 3, contact <code>9f2c41d07a3b</code></td>
-<td><code>9f2c41d07a3b</code> : Marc Petit, marc.petit@plastico.example</td>
+<td>Réclamation 3, contact <code>9f2c41d07a3be815</code></td>
+<td><code>9f2c41d07a3be815</code> : Marc Petit, marc.petit@plastico.example</td>
 </tr>
 </tbody>
 </table>
 <p>La même personne garde <strong>toujours</strong> la même clé. On peut donc compter, regrouper et joindre, sans savoir de qui il s’agit.</p>
+<section id="de-quoi-partir" class="level3">
+<h3 class="anchored" data-anchor-id="de-quoi-partir">De quoi partir ?</h3>
+<p>On va <strong>calculer</strong> la clé à partir d’une information du fichier. Encore faut-il choisir la bonne. Regardez Sophie Dubois :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>date_reclamation</th>
+<th>id_contact</th>
+<th>nom_contact</th>
+<th>email_contact</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2026-10-04</td>
+<td>CT-022</td>
+<td>Sophie Dubois</td>
+<td>sophie.dubois@boisplus.example</td>
+</tr>
+<tr class="even">
+<td>2026-11-10</td>
+<td>CT-022</td>
+<td>Sophie Dubois</td>
+<td>s.dubois@boisplus.example</td>
+</tr>
+</tbody>
+</table>
+</section>
 <section id="à-vous-de-réfléchir-2" class="level3">
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-2">🧠 À vous de réfléchir</h3>
-<p>Faut-il créer ces clés dans un modèle dbt, ou dans le script de chargement ?</p>
+<p>E-mail ou <code>id_contact</code> : lequel choisir pour que Sophie garde la même clé ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -938,69 +1015,56 @@ Tip
 </div>
 <div id="callout-8" class="callout-8-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Ici, dans le <strong>script</strong>. Toute l’équipe data lit <code>raw</code> : si les noms y entrent, tout le monde les voit.</p>
-<p>En entreprise, on fait souvent autrement : on charge tout dans <code>raw</code>, mais on le <strong>ferme</strong>. Seuls le compte qui fait tourner dbt et quelques personnes habilitées peuvent le lire, et le remplacement se fait dans le staging, ouvert au reste de l’équipe. C’est valable aussi, à condition que ces droits soient vraiment en place. Un <code>raw</code> ouvert à tous « en attendant » le reste souvent longtemps.</p>
+<p><code>id_contact</code>. Sophie a changé d’adresse : avec l’e-mail, elle deviendrait <strong>deux personnes</strong>, et le nombre de contacts serait faux.</p>
+<p>Un e-mail, un nom ou un téléphone sont des informations <strong>sur</strong> la personne. Elles changent, et on peut vouloir garder leur historique avec des dates de validité, comme le délai de BoisPlus au chapitre 7. La clé, elle, doit rester la même <strong>pendant</strong> ces changements. On part donc d’un identifiant que la source ne modifie jamais (en théorie 👨‍🏫).</p>
 </div>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># scripts/load_reclamations.py</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> secrets</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> datetime</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> duckdb</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>URL <span class="op">=</span> <span class="st">"https://minio.lab.sspcloud.fr/fabienhos/exemple_dbt/reclamations/reclamations.csv"</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>RACINE <span class="op">=</span> Path(<span class="va">__file__</span>).parents[<span class="dv">1</span>]</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co"># On ne lit que les colonnes utiles : ni téléphone, ni commentaire</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>lignes <span class="op">=</span> duckdb.sql(<span class="ss">f"""</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="ss">    SELECT id_reclamation, id_commande, date_reclamation, motif, nom_contact, email_contact</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="ss">    FROM read_csv('</span><span class="sc">{</span>URL<span class="sc">}</span><span class="ss">', all_varchar = true)</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="ss">"""</span>).fetchall()</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> duckdb.<span class="ex">connect</span>(RACINE <span class="op">/</span> <span class="st">"commandes"</span> <span class="op">/</span> <span class="st">"commandes.duckdb"</span>) <span class="im">as</span> base:</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 1. La correspondance, dans un schéma À PART, réservé à quelques personnes</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    base.execute(<span class="st">"CREATE SCHEMA IF NOT EXISTS identites"</span>)</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    base.execute(<span class="st">"""</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="st">        CREATE TABLE IF NOT EXISTS identites.contacts (</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="st">            id_contact VARCHAR,</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="st">            nom VARCHAR,</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="st">            email VARCHAR</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="st">        )</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="st">    """</span>)</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    cles <span class="op">=</span> <span class="bu">dict</span>(base.execute(<span class="st">"SELECT email, id_contact FROM identites.contacts"</span>).fetchall())</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">*</span>_, nom, email <span class="kw">in</span> lignes:</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>        email <span class="op">=</span> email.strip().lower()</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> email <span class="kw">not</span> <span class="kw">in</span> cles:  <span class="co"># une nouvelle personne : on lui tire une clé au hasard</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>            cles[email] <span class="op">=</span> secrets.token_hex(<span class="dv">6</span>)</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>            base.execute(<span class="st">"INSERT INTO identites.contacts VALUES (?, ?, ?)"</span>, [cles[email], nom, email])</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 2. Les réclamations, pour les analyses : aucun nom, aucun e-mail</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    maintenant <span class="op">=</span> datetime.now()</span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    base.execute(<span class="st">"CREATE SCHEMA IF NOT EXISTS raw"</span>)</span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>    base.execute(<span class="st">"""</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="st">        CREATE OR REPLACE TABLE raw.reclamations (</span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="st">            id_reclamation VARCHAR,</span></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="st">            id_commande VARCHAR,</span></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a><span class="st">            date_reclamation VARCHAR,</span></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="st">            motif VARCHAR,</span></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="st">            id_contact VARCHAR,</span></span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="st">            _loaded_at TIMESTAMP</span></span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="st">        )</span></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="st">    """</span>)</span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> id_reclamation, id_commande, date, motif, _, email <span class="kw">in</span> lignes:</span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>        id_contact <span class="op">=</span> cles[email.strip().lower()]</span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>        base.execute(</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>            <span class="st">"INSERT INTO raw.reclamations VALUES (?, ?, ?, ?, ?, ?)"</span>,</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>            [id_reclamation, id_commande, date, motif, id_contact, maintenant],</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>        )</span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(lignes)<span class="sc">}</span><span class="ss"> réclamations, </span><span class="sc">{</span><span class="bu">len</span>(cles)<span class="sc">}</span><span class="ss"> contacts"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python ../scripts/load_reclamations.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="callout callout-style-default callout-note no-icon callout-titled">
+</section>
+<section id="à-vous-de-réfléchir-3" class="level3">
+<h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-3">🧠 À vous de réfléchir</h3>
+<p>Un collègue propose de hacher cet identifiant avec <code>sha256</code> : le même identifiant donne toujours le même résultat, et on ne peut pas revenir en arrière. Cela suffit-il pour qu’on ne sache pas qui est qui ?</p>
+<div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>💡 Voir la solution
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Presque. La clé est bien <strong>stable</strong> : rien à mémoriser, on peut tout supprimer et la retrouver à l’identique.</p>
+<p>Mais <code>sha256</code> est public. Un collègue qui connaît l’<code>id_contact</code> de Marc peut refaire le calcul, obtenir sa clé, puis retrouver toutes ses lignes. Il faut y mélanger quelque chose qu’il ne connaît pas : un <strong>secret</strong>.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="créer-le-secret" class="level3">
+<h3 class="anchored" data-anchor-id="créer-le-secret">Créer le secret</h3>
+<p>Un secret est une longue suite de caractères tirée au hasard, <strong>une seule fois</strong>. On le range dans un schéma à part, <code>coffre</code>, que seul le compte de dbt peut lire :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># scripts/create_secret.py</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> secrets</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> duckdb</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>BASE <span class="op">=</span> Path(<span class="va">__file__</span>).parents[<span class="dv">1</span>] <span class="op">/</span> <span class="st">"commandes"</span> <span class="op">/</span> <span class="st">"commandes.duckdb"</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> duckdb.<span class="ex">connect</span>(BASE) <span class="im">as</span> connexion:</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    connexion.execute(<span class="st">"CREATE SCHEMA IF NOT EXISTS coffre"</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    connexion.execute(<span class="st">"CREATE TABLE IF NOT EXISTS coffre.secret (valeur VARCHAR)"</span>)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    (existe,) <span class="op">=</span> connexion.execute(<span class="st">"SELECT count(*) FROM coffre.secret"</span>).fetchone()</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> existe:</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"le secret existe déjà"</span>)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        connexion.execute(<span class="st">"INSERT INTO coffre.secret VALUES (?)"</span>, [secrets.token_hex(<span class="dv">32</span>)])</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"secret créé"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ../scripts/create_secret.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -1009,13 +1073,99 @@ Tip
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<pre><code>40 réclamations, 7 contacts</code></pre>
+<pre><code>secret créé</code></pre>
 </div>
 </div>
 </div>
-<p><code>strip()</code> et <code>lower()</code> ne sont pas un détail : le fichier contient <code>Paul.moreau@...</code> et <code>SOPHIE.DUBOIS@...</code>. Sans nettoyage, une même personne aurait plusieurs clés.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Pourquoi pas une variable d’environnement ?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>dbt sait lire une variable avec <code>env_var()</code>. Mais il <strong>écrit</strong> le SQL qu’il exécute dans <code>target/</code> et <code>logs/</code> : le secret s’y retrouverait en clair. En le lisant dans une table, le SQL ne contient que le <strong>nom</strong> de la table.</p>
+</div>
+</div>
+<p>Déclarez cette source à la fin de la partie <code>sources:</code> de <code>_sources.yml</code>, au même niveau que <code>raw</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> coffre</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Secret utilisé pour calculer les clés. Lu uniquement par le compte de dbt."</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">tables</span><span class="kw">:</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> secret</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="calculer-la-clé" class="level3">
+<h3 class="anchored" data-anchor-id="calculer-la-clé">Calculer la clé</h3>
+<p>La clé est calculée <strong>une seule fois</strong>, dans le staging. Tous les modèles suivants la reprennent :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/staging/stg_reclamations.sql</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> reclamations <span class="kw">as</span> (</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">'raw'</span>, <span class="st">'reclamations'</span>) }}</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>, secret <span class="kw">as</span> (</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> valeur <span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">'coffre'</span>, <span class="st">'secret'</span>) }}</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">cast</span>(reclamations.id_reclamation <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> id_reclamation</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">cast</span>(reclamations.id_commande <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> id_commande</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">cast</span>(reclamations.date_reclamation <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_reclamation</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>     , reclamations.motif</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>     , <span class="kw">left</span>(sha256(secret.valeur <span class="op">||</span> reclamations.id_contact), <span class="dv">16</span>) <span class="kw">as</span> cle_contact</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>     , reclamations.id_contact</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>     , reclamations.nom_contact</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">lower</span>(<span class="fu">trim</span>(reclamations.email_contact)) <span class="kw">as</span> email_contact</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>     , reclamations._loaded_at</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> reclamations</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a><span class="kw">cross</span> <span class="kw">join</span> secret</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Le téléphone et le commentaire ne sont pas repris : personne n’en a besoin pour l’instant.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Ce qui peut faire changer la clé
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Même identifiant et même secret donnent toujours la même clé, quels que soient le nom et l’e-mail. Il reste un seul risque : perdre ou remplacer le <strong>secret</strong>. Toutes les clés changeraient d’un coup.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Et si la source n’a pas d’identifiant ?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Il n’y a pas de réponse unique à apporter dans ce cas, vous pouvez construire une table de référence à maintenir de votre côté mais vous vous aventurez sur un chemin sinueux.</p>
+</div>
+</div>
+</section>
+<section id="ranger-les-noms-dans-une-dimension" class="level3">
+<h3 class="anchored" data-anchor-id="ranger-les-noms-dans-une-dimension">Ranger les noms dans une dimension</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/marts/dim_contacts.sql</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> cle_contact</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>     , id_contact</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>     , nom_contact</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>     , email_contact</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">'stg_reclamations'</span>) }}</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>qualify <span class="fu">row_number</span>() <span class="kw">over</span> (</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">partition</span> <span class="kw">by</span> cle_contact</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">order</span> <span class="kw">by</span> date_reclamation <span class="kw">desc</span>, id_reclamation <span class="kw">desc</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>) <span class="op">=</span> <span class="dv">1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Une ligne par personne, avec son e-mail <strong>le plus récent</strong>. Pour garder aussi les anciens, on ferait une dimension historisée, comme au chapitre 7 bis.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1026,83 +1176,154 @@ Tip
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Remplacer un nom par une clé s’appelle la <strong>pseudonymisation</strong>. Avec la correspondance, on peut retrouver la personne : ces données restent donc des <strong>données personnelles</strong>, et le RGPD s’applique toujours. Des données <strong>anonymes</strong> ne permettent plus de retrouver qui que ce soit, par aucun moyen raisonnable. C’est beaucoup plus difficile à obtenir.</p>
+<p>Remplacer un nom par une clé s’appelle la <strong>pseudonymisation</strong>. Avec <code>dim_contacts</code>, on peut retrouver la personne : ces données restent donc des <strong>données personnelles</strong>, et le RGPD s’applique toujours. Des données <strong>anonymes</strong> ne permettent plus de retrouver qui que ce soit, par aucun moyen raisonnable. C’est beaucoup plus difficile à obtenir.</p>
 <p>Source : <a href="https://www.cnil.fr/fr/lanonymisation-de-donnees-personnelles">L’anonymisation de données personnelles</a>, CNIL.</p>
 </div>
 </div>
-</section>
-</section>
-<section id="étape-4-travailler-sans-les-noms" class="level2">
-<h2 class="anchored" data-anchor-id="étape-4-travailler-sans-les-noms">Étape 4 : travailler sans les noms</h2>
-<p>Côté dbt, rien de particulier : la table arrive déjà protégée. Déclarez-la dans <code>_sources.yml</code>, sous <code>raw</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> reclamations</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Réclamations envoyées aux fournisseurs. Les contacts sont remplacés par une clé avant le chargement."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/staging/stg_reclamations.sql</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="fu">cast</span>(id_reclamation <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> id_reclamation</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">cast</span>(id_commande <span class="kw">as</span> <span class="dt">integer</span>) <span class="kw">as</span> id_commande</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>     , <span class="fu">cast</span>(date_reclamation <span class="kw">as</span> <span class="dt">date</span>) <span class="kw">as</span> date_reclamation</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>     , motif</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>     , id_contact</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>     , _loaded_at</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">'raw'</span>, <span class="st">'reclamations'</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/marts/reclamations_par_fournisseur.sql</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> reclamations <span class="kw">as</span> (</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">'stg_reclamations'</span>) }}</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>, commandes <span class="kw">as</span> (</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">'fct_commandes'</span>) }}</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>, final <span class="kw">as</span> (</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> commandes.id_fournisseur</span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>         , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> nb_reclamations</span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>         , <span class="fu">count</span>(<span class="kw">distinct</span> reclamations.id_contact) <span class="kw">as</span> nb_contacts</span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">from</span> reclamations</span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">inner</span> <span class="kw">join</span> commandes</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">on</span> reclamations.id_commande <span class="op">=</span> commandes.id_commande</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">group</span> <span class="kw">by</span> commandes.id_fournisseur</span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Reste à <strong>signaler</strong> la colonne personnelle, pour que dbt puisse la surveiller. On lui met une étiquette, un <code>tag</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># models/staging/_reclamations.yml</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">models</span><span class="kw">:</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> stg_reclamations</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Une ligne par réclamation. Aucun nom ni e-mail : chaque contact est représenté par une clé."</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_reclamation</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> unique</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> not_null</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_commande</span></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="fu">relationships</span><span class="kw">:</span></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="at">              </span><span class="fu">arguments</span><span class="kw">:</span></span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="at">                </span><span class="fu">to</span><span class="kw">:</span><span class="at"> ref('fct_commandes')</span></span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="at">                </span><span class="fu">field</span><span class="kw">:</span><span class="at"> id_commande</span></span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_contact</span></span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Clé du contact, toujours la même pour une personne. Reste une donnée personnelle au sens du RGPD."</span></span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> not_null</span></span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> reclamations_par_fournisseur</span></span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Une ligne par fournisseur ayant reçu au moins une réclamation."</span></span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> nb_contacts</span></span>
-<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Nombre de personnes différentes, sans savoir lesquelles."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt build</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> reclamations_par_fournisseur</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Le mart demandé n’a besoin que de la clé :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- models/marts/reclamations_par_fournisseur.sql</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">with</span> reclamations <span class="kw">as</span> (</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">'stg_reclamations'</span>) }}</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>, commandes <span class="kw">as</span> (</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> {{ <span class="fu">ref</span>(<span class="st">'fct_commandes'</span>) }}</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>, final <span class="kw">as</span> (</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">select</span> commandes.id_fournisseur</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>         , <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">as</span> nb_reclamations</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>         , <span class="fu">count</span>(<span class="kw">distinct</span> reclamations.cle_contact) <span class="kw">as</span> nb_contacts</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">from</span> reclamations</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">inner</span> <span class="kw">join</span> commandes</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">on</span> reclamations.id_commande <span class="op">=</span> commandes.id_commande</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">group</span> <span class="kw">by</span> commandes.id_fournisseur</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> final</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Reste à décrire ces modèles, et à <strong>signaler</strong> les colonnes personnelles pour que dbt puisse les surveiller. On leur met une étiquette, un <code>tag</code> :</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Un fichier YAML par sujet
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Jusqu’ici, chaque dossier avait un seul fichier pour décrire ses modèles : <code>_staging.yml</code>, <code>_marts.yml</code>. Cette fois, on en crée un à part, <code>_reclamations.yml</code>, qui ne parle que des réclamations.</p>
+<p>Pour dbt, c’est pareil : il lit <strong>tous</strong> les fichiers <code>.yml</code> du dossier <code>models/</code>, quel que soit leur nom. Le découpage est fait pour vous :</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Découpage</th>
+<th>Quand le choisir</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Un fichier par <strong>dossier</strong> (<code>_marts.yml</code>)</td>
+<td>Peu de modèles : tout est au même endroit</td>
+</tr>
+<tr class="even">
+<td>Un fichier par <strong>sujet</strong> (<code>_reclamations.yml</code>)</td>
+<td>Le fichier du dossier devient long, ou un sujet mérite d’être relu à part, comme ici les données personnelles</td>
+</tr>
+</tbody>
+</table>
+<p>Une seule règle : un modèle se décrit dans <strong>un seul</strong> fichier. S’il apparaît dans deux, dbt refuse de démarrer.</p>
+<p>Le <code>_</code> au début du nom n’a pas de sens particulier pour dbt. C’est simplement plus pratique pour nous car il place ces fichiers en haut du dossier, avant les fichiers <code>.sql</code>.</p>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># models/staging/_reclamations.yml</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">models</span><span class="kw">:</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> stg_reclamations</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Une ligne par réclamation. Contient des données personnelles, signalées par une étiquette."</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_reclamation</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> unique</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> not_null</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_commande</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> </span><span class="fu">relationships</span><span class="kw">:</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="at">              </span><span class="fu">arguments</span><span class="kw">:</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="at">                </span><span class="fu">to</span><span class="kw">:</span><span class="at"> ref('fct_commandes')</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="at">                </span><span class="fu">field</span><span class="kw">:</span><span class="at"> id_commande</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> cle_contact</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Clé du contact, toujours la même pour une personne. Reste une donnée personnelle au sens du RGPD."</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> not_null</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_contact</span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> nom_contact</span></span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> email_contact</span></span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># models/marts/_reclamations.yml</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">models</span><span class="kw">:</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> dim_contacts</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Une ligne par contact. Le nom et l'e-mail sont réservés aux acheteurs concernés."</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> cle_contact</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> unique</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> not_null</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> id_contact</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Identifiant dans le logiciel des achats. Ne change pas quand la personne change d'e-mail."</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> unique</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> nom_contact</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> email_contact</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Adresse la plus récente."</span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">config</span><span class="kw">:</span></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">donnee_personnelle</span><span class="kw">]</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> reclamations_par_fournisseur</span></span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Une ligne par fournisseur ayant reçu au moins une réclamation."</span></span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> nb_contacts</span></span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"Nombre de personnes différentes, sans savoir lesquelles."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>L’étiquette ne ferme rien toute seule
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>tags</code> est une note pour vous et pour dbt : c’est la <strong>base</strong> qui ferme la colonne. Sur BigQuery par exemple, dbt peut poser le verrou depuis ce même fichier YAML, avec <code>policy_tags</code>.</p>
+<p>Source : <a href="https://docs.getdbt.com/reference/resource-configs/bigquery-labels-and-tags">Labels and tags</a>, documentation dbt.</p>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt build</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">-s</span> reclamations_par_fournisseur</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-17-contents" aria-controls="callout-17" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -1111,7 +1332,7 @@ Tip
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div id="callout-17" class="callout-17-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <pre><code>┌────────────────┬─────────────────┬─────────────┐
 │ id_fournisseur ┆ nb_reclamations ┆ nb_contacts │
@@ -1125,7 +1346,7 @@ Tip
 </div>
 </div>
 </div>
-<p>La question a sa réponse : chez Plastico, une seule personne reçoit toutes les réclamations. Et vous n’avez jamais eu besoin de savoir que c’est Marc.</p>
+<p>La question a sa réponse : chez Plastico, une seule personne reçoit toutes les réclamations.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1139,12 +1360,13 @@ Tip
 <p>« Plastico : 1 contact ». Quelqu’un qui connaît Plastico sait immédiatement de qui on parle. Un tableau sans aucun nom peut donc désigner une personne. Plus un groupe est petit, plus il faut se méfier.</p>
 </div>
 </div>
+</section>
 <section id="et-quand-il-faut-vraiment-le-nom" class="level3">
 <h3 class="anchored" data-anchor-id="et-quand-il-faut-vraiment-le-nom">Et quand il faut vraiment le nom ?</h3>
-<p>Un acheteur doit rappeler les contacts les plus sollicités, et vous demande la liste. La demande est justifiée. Une jointure avec <code>identites</code> suffit, et on ne sort que les colonnes et les lignes utiles :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 3 <span class="at">--inline</span> <span class="st">"select contacts.nom, contacts.email, count(*) as nb_reclamations from {{ ref('stg_reclamations') }} as reclamations inner join identites.contacts as contacts on reclamations.id_contact = contacts.id_contact group by contacts.nom, contacts.email order by nb_reclamations desc"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Un acheteur doit rappeler les contacts les plus sollicités, et vous demande la liste. La demande est justifiée. Une jointure avec <code>dim_contacts</code> suffit, et on ne sort que les colonnes et les lignes utiles :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 3 <span class="at">--inline</span> <span class="st">"select contacts.nom_contact, contacts.email_contact, count(*) as nb_reclamations from {{ ref('stg_reclamations') }} as reclamations inner join {{ ref('dim_contacts') }} as contacts on reclamations.cle_contact = contacts.cle_contact group by contacts.nom_contact, contacts.email_contact order by nb_reclamations desc"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-13-contents" aria-controls="callout-13" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-19-contents" aria-controls="callout-19" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -1153,51 +1375,64 @@ Tip
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-13" class="callout-13-contents callout-collapse collapse">
+<div id="callout-19" class="callout-19-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<pre><code>┌───────────────┬────────────────────────────────┬─────────────────┐
-│ nom           ┆ email                          ┆ nb_reclamations │
-╞═══════════════╪════════════════════════════════╪═════════════════╡
-│ Marc Petit    ┆ marc.petit@plastico.example    ┆ 14              │
-│ Sophie Dubois ┆ sophie.dubois@boisplus.example ┆ 10              │
-│ Julie Leroy   ┆ julie.leroy@logipack.example   ┆ 6               │
-└───────────────┴────────────────────────────────┴─────────────────┘</code></pre>
+<pre><code>┌───────────────┬──────────────────────────────┬─────────────────┐
+│ nom_contact   ┆ email_contact                ┆ nb_reclamations │
+╞═══════════════╪══════════════════════════════╪═════════════════╡
+│ Marc Petit    ┆ marc.petit@plastico.example  ┆ 14              │
+│ Sophie Dubois ┆ s.dubois@boisplus.example    ┆ 10              │
+│ Julie Leroy   ┆ julie.leroy@logipack.example ┆ 6               │
+└───────────────┴──────────────────────────────┴─────────────────┘</code></pre>
 </div>
 </div>
 </div>
-<p>Avec de vrais droits, quelqu’un qui n’a pas accès à <code>identites</code> obtiendrait une erreur à la place.</p>
-<p>Remarquez que cette requête n’est <strong>pas</strong> un modèle dbt. Un modèle écrirait les noms dans une table du projet, que toute l’équipe pourrait lire : on aurait défait tout le travail. Si la demande revient souvent, la bonne réponse est une vue dans le schéma <code>identites</code>, avec les mêmes droits que la table.</p>
+<p>Avec de vrais droits, quelqu’un qui ne peut pas lire <code>nom_contact</code> obtiendrait une erreur à la place.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span><code>dbt show</code> laisse une trace
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Ce que <code>dbt show</code> affiche est aussi écrit dans <code>logs/dbt.log</code>. Les noms s’y trouvent donc en clair. Le dossier <code>logs/</code> est déjà ignoré par git, mais pensez à le vider après une demande de ce genre.</p>
+</div>
+</div>
+<p>Si la demande revient souvent, on en fait un modèle, pour que l’acheteur se serve lui-même.</p>
 </section>
 </section>
 <section id="étape-5-vérifier-automatiquement" class="level2">
 <h2 class="anchored" data-anchor-id="étape-5-vérifier-automatiquement">Étape 5 : vérifier automatiquement</h2>
 <p>Dans six mois, quelqu’un ajoutera une colonne sans y penser. Deux garde-fous, avec des outils que vous connaissez déjà.</p>
-<p><strong>Un check</strong>, pour qu’aucune colonne signalée comme personnelle n’arrive dans les marts :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- checks/marts_sans_donnee_personnelle.sql</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> colonnes.node_unique_id</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>     , colonnes.column_name</span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ info_schema(<span class="st">'node_columns'</span>) }} <span class="kw">as</span> colonnes</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="kw">inner</span> <span class="kw">join</span> {{ info_schema(<span class="st">'models'</span>) }} <span class="kw">as</span> modeles</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">on</span> colonnes.node_unique_id <span class="op">=</span> modeles.unique_id</span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> modeles.original_file_path <span class="kw">like</span> <span class="st">'models/marts/%'</span></span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">and</span> list_contains(colonnes.tags, <span class="st">'donnee_personnelle'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Un check</strong>, pour qu’aucune colonne personnelle ne soit oubliée. Si le nom d’une colonne ressemble à un contact, un e-mail ou un téléphone, elle doit porter l’étiquette :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- checks/donnees_personnelles_signalees.sql</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> node_unique_id</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>     , column_name</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ info_schema(<span class="st">'node_columns'</span>) }}</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> regexp_matches(column_name, <span class="st">'_contact$|email|telephone'</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">and</span> <span class="kw">not</span> <span class="fu">coalesce</span>(list_contains(tags, <span class="st">'donnee_personnelle'</span>), <span class="kw">false</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Il ne voit que les colonnes <strong>déclarées</strong> dans le YAML : raison de plus pour les documenter.</p>
 <p><strong>Un test générique</strong>, pour repérer un e-mail ou un numéro de téléphone dans une colonne de texte :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- tests/generic/sans_coordonnees.sql</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>{% test sans_coordonnees(model, column_name) %}</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> {{ column_name }}</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ model }}</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> regexp_matches({{ column_name }}, <span class="st">'@|([0-9]{2}[ .-]?){5}'</span>)</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>{% endtest %}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Ajoutez-le sur <code>motif</code>, dans <code>_reclamations.yml</code> :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> motif</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> sans_coordonnees</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- tests/generic/sans_coordonnees.sql</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>{% test sans_coordonnees(model, column_name) %}</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="kw">select</span> {{ column_name }}</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="kw">from</span> {{ model }}</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span> regexp_matches({{ column_name }}, <span class="st">'@|([0-9]{2}[ .-]?){5}'</span>)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>{% endtest %}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ajoutez-le sur <code>motif</code>, dans <code>models/staging/_reclamations.yml</code>, parmi les colonnes de <code>stg_reclamations</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> stg_reclamations</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> motif</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">data_tests</span><span class="kw">:</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">-</span><span class="at"> sans_coordonnees</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-14-contents" aria-controls="callout-14" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-21-contents" aria-controls="callout-21" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -1206,79 +1441,21 @@ Tip
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-14" class="callout-14-contents callout-collapse collapse">
+<div id="callout-21" class="callout-21-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<pre><code>Passed [  0.02s] check marts_sans_donnee_personnelle
+<pre><code>Passed [  0.02s] check donnees_personnelles_signalees
 Passed [  0.01s] check modeles_documentes
-Passed test  sans_coordonnees_stg_reclamations_motif [19 of 37 in 0.02s]
+Passed test  sans_coordonnees_stg_reclamations_motif [19 of 41 in 0.03s]
 ==================== Execution Summary =====================
-Summary: 37 total | 37 success</code></pre>
+Summary: 41 total | 41 success</code></pre>
 </div>
 </div>
 </div>
-<section id="à-vous-de-réfléchir-3" class="level3">
-<h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-3">🧠 À vous de réfléchir</h3>
-<p>Ce test aurait-il suffi pour charger la colonne <code>commentaire</code> sans risque ?</p>
-<div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-15-contents" aria-controls="callout-15" aria-expanded="false" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>💡 Voir la solution
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-15" class="callout-15-contents callout-collapse collapse">
-<div class="callout-body-container callout-body">
-<p>Non. Il aurait trouvé « Rappeler Marc au 06 39 98 31 35 avant midi », mais pas « Inès Garcia est en congé maladie jusqu’à lundi ». Aucun motif simple ne reconnaît un nom ou une information de santé.</p>
-<p>Un test attrape des erreurs, il ne rend pas une donnée sûre. Pour du texte libre, la bonne réponse reste de ne pas le charger.</p>
-</div>
-</div>
-</div>
-</section>
-</section>
-<section id="étape-6-supprimez-mes-données" class="level2">
-<h2 class="anchored" data-anchor-id="étape-6-supprimez-mes-données">Étape 6 : « supprimez mes données »</h2>
-<p>Léa Martin quitte Acier SA et demande l’effacement de ses données. Votre organisation a en principe <strong>un mois</strong> pour répondre. Le DPO confirme qu’il faut effacer. Vous supprimez sa ligne dans la table de correspondance :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-c</span> <span class="st">"import duckdb; duckdb.connect('commandes.duckdb').execute(</span><span class="dt">\"</span><span class="st">DELETE FROM identites.contacts WHERE email = 'lea.martin@acier-sa.example'</span><span class="dt">\"</span><span class="st">)"</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-c</span> <span class="st">"import duckdb; duckdb.connect('commandes.duckdb').sql('SELECT nom FROM identites.contacts ORDER BY nom').show()"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-16-contents" aria-controls="callout-16" aria-expanded="false" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Sortie attendue
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-16" class="callout-16-contents callout-collapse collapse">
-<div class="callout-body-container callout-body">
-<pre><code>┌───────────────┐
-│      nom      │
-│    varchar    │
-├───────────────┤
-│ Inès Garcia   │
-│ Julie Leroy   │
-│ Karim Benali  │
-│ Marc Petit    │
-│ Paul Moreau   │
-│ Sophie Dubois │
-└───────────────┘</code></pre>
-</div>
-</div>
-</div>
-<p>Les statistiques n’ont pas bougé, et le lien avec Léa est coupé.</p>
 <section id="à-vous-de-réfléchir-4" class="level3">
 <h3 class="anchored" data-anchor-id="à-vous-de-réfléchir-4">🧠 À vous de réfléchir</h3>
-<ol type="1">
-<li>Le lendemain, le script de chargement tourne de nouveau. Que se passe-t-il ?</li>
-<li>Où d’autre se trouvent les données de Léa ?</li>
-<li>Au chapitre 7 bis, on disait : « le lake garde tout ». Est-ce compatible ?</li>
-</ol>
+<p>Ce test aurait-il suffi pour laisser passer la colonne <code>commentaire</code> dans le staging ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-17-contents" aria-controls="callout-17" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-22-contents" aria-controls="callout-22" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1287,74 +1464,28 @@ Summary: 37 total | 37 success</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-17" class="callout-17-contents callout-collapse collapse">
+<div id="callout-22" class="callout-22-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<ol type="1">
-<li><p><strong>Elle revient</strong>, avec une nouvelle clé. Le script relit le fichier d’origine, où elle est toujours. Effacer dans la base ne suffit pas : il faut effacer <strong>à la source</strong>, ou tenir une liste des personnes à ignorer à chaque chargement.</p></li>
-<li><p>Il faut faire la liste <strong>avant</strong> d’en avoir besoin :</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Endroit</th>
-<th>Contient Léa ?</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>reclamations.csv</code>, dans le lake</td>
-<td>Oui, en clair</td>
-</tr>
-<tr class="even">
-<td><code>identites.contacts</code></td>
-<td>Oui, en clair</td>
-</tr>
-<tr class="odd">
-<td><code>raw</code>, staging</td>
-<td>Son ancienne clé, qui ne mène plus à personne</td>
-</tr>
-<tr class="even">
-<td>Les sauvegardes</td>
-<td>Oui, jusqu’à leur expiration</td>
-</tr>
-<tr class="odd">
-<td>Les exports envoyés par e-mail</td>
-<td>Personne ne le sait, et c’est le vrai problème</td>
-</tr>
-</tbody>
-</table></li>
-<li><p><strong>Non, pas pour les données personnelles.</strong> « Tout garder » vaut pour des commandes, pas pour des personnes : on n’a le droit de conserver leurs données que pendant une durée limitée et justifiée. En pratique, on sépare les fichiers personnels dans une zone du lake à accès restreint, avec une suppression automatique après un délai.</p></li>
-</ol>
+<p>Non. Il aurait trouvé « Rappeler Marc au 06 39 98 31 35 avant midi », mais pas « Inès Garcia est en congé maladie jusqu’à lundi ». Aucun motif simple ne reconnaît un nom ou une information de santé.</p>
+<p>Un test attrape des erreurs, il ne rend pas une donnée sûre. Le texte libre reste donc dans un schéma fermé : <code>raw</code>, ou <code>verbatims</code> s’il y a un projet qui en a besoin.</p>
 </div>
 </div>
 </div>
-</section>
-</section>
-<section id="étape-7-et-en-entreprise" class="level2">
-<h2 class="anchored" data-anchor-id="étape-7-et-en-entreprise">Étape 7 : et en entreprise ?</h2>
-<p>Le rangement ne change pas : un schéma par niveau d’accès. Ce qui s’ajoute, ce sont les <strong>droits</strong>, que l’on ouvre aux groupes du tableau de l’étape 2. Pour des données très sensibles, on peut aller plus loin et mettre les identités dans une base ou un projet séparé, avec d’autres administrateurs.</p>
-<p>Deux habitudes comptent plus que l’outil :</p>
-<ul>
-<li>donner l’accès à un <strong>groupe</strong>, jamais à une personne. Quand elle change d’équipe, ses droits partent avec le groupe ;</li>
-<li><strong>relire</strong> la liste des accès une ou deux fois par an. On pense à les donner, rarement à les retirer.</li>
-</ul>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-18-contents" aria-controls="callout-18" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-23-contents" aria-controls="callout-23" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Partie avancée, dépliez si vous êtes à l’aise
+<span class="screen-reader-only">Note</span>Plus d’infos
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-18" class="callout-18-contents callout-collapse collapse">
+<div id="callout-23" class="callout-23-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p><strong>Une clé calculée.</strong> Consulter la correspondance à chaque chargement devient lent avec des millions de personnes. On peut calculer la clé à partir de l’e-mail et d’un <strong>secret</strong>, avec la fonction <code>hmac</code> de Python. Un simple <code>sha256</code> ne suffit pas : un collègue qui connaît l’e-mail de quelqu’un retrouverait sa clé, puis toutes ses lignes.</p>
-<p><strong>Pas de secret dans dbt.</strong> dbt écrit le SQL qu’il exécute dans <code>target/</code> et <code>logs/</code>. Un secret lu avec <code>env_var()</code> dans un modèle s’y retrouve en clair.</p>
+<p><strong>Une clé tirée au hasard.</strong> On peut aussi attribuer à chaque personne un identifiant au hasard, avec <code>uuid()</code>. Il faut alors <strong>se souvenir</strong> de ce qu’on a tiré : une table incrémentale garde les clés déjà données, et n’en tire une que pour les nouvelles personnes. En échange, une fois la ligne effacée, aucun calcul ne permet de retrouver la personne.</p>
+<p><strong>Une table à part pour les identités.</strong> Si la base ne sait pas fermer une colonne, ou si les données sont très sensibles, on sort les noms dans une table séparée, rangée dans un schéma que peu de gens peuvent ouvrir.</p>
+<p><strong>Remplacer avant <code>raw</code>.</strong> On peut aussi faire le remplacement dans le script de chargement : les noms n’entrent alors jamais dans la base. C’est plus strict, et adapté aux données très sensibles. En échange, on ne peut plus corriger ni recalculer sans repartir du fichier d’origine.</p>
 <p><strong>Des clés différentes par usage.</strong> Si deux projets utilisent la même clé pour une personne, on peut croiser leurs données et en apprendre bien plus sur elle.</p>
 </div>
 </div>
@@ -1371,19 +1502,24 @@ Summary: 37 total | 37 success</code></pre>
 <div class="callout-body-container callout-body">
 <ul>
 <li>La première question n’est pas « comment cacher ? » mais « <strong>qui en a besoin ?</strong> ».</li>
-<li>On ne charge pas ce qui ne sert à personne, et surtout pas le texte libre.</li>
+<li><code>raw</code> contient tout, donc c’est la couche la plus <strong>fermée</strong>.</li>
+<li>On ne reprend dans le staging que ce qui sert, et surtout pas le texte libre.</li>
+<li>Pour analyser du texte libre, on le masque, on l’isole dans un schéma fermé, et on ne diffuse que le <strong>résultat</strong>.</li>
 <li>Une clé remplace la personne : on peut toujours compter et joindre.</li>
-<li>La correspondance entre clé et identité est rangée dans un <strong>schéma à part</strong>, avec un accès restreint.</li>
-<li>On ne fait jamais un modèle dbt qui recolle les noms aux données.</li>
-<li>On remplace la personne par une clé <strong>avant d’ouvrir la donnée aux autres</strong> : avant <code>raw</code>, ou à la sortie d’un <code>raw</code> fermé.</li>
+<li>Le nom et l’e-mail restent dans une <strong>dimension</strong>, et la base ferme ces <strong>colonnes</strong> à ceux qui n’en ont pas besoin.</li>
+<li>L’étiquette <code>donnee_personnelle</code> signale une colonne, elle ne la protège pas.</li>
+<li>La clé part d’un identifiant qui <strong>ne change jamais</strong>, pas d’un e-mail ou d’un nom.</li>
+<li>Elle est <strong>calculée</strong> avec un secret, pour que personne ne puisse refaire le calcul.</li>
+<li>Le secret ne passe jamais par <code>env_var()</code> ni par git.</li>
+<li>Un identifiant qui <strong>mène à une personne</strong> se remplace par une clé, même s’il a l’air neutre.</li>
 <li>Des données pseudonymisées restent personnelles.</li>
-<li>Pour effacer une personne, il faut savoir où sont ses données. On dresse la liste avant qu’elle le demande.</li>
 <li>On contacte le DPO au début du projet.</li>
 </ul>
 </div>
 </div>
 
 
+</section>
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->

@@ -1282,7 +1282,7 @@ margin-right: 0; }
 </div>
 </div>
 <p>Chargez novembre et relancez la <strong>même</strong> requête :</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a aria-label="1"></a><span class="ex">uv</span> run python ../scripts/load_data.py novembre</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a aria-label="1"></a><span class="ex">uv</span> run ../scripts/load_data.py novembre</span>
 <span id="cb3-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt build</span>
 <span id="cb3-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select date_trunc(&#39;month&#39;, date_commande) as mois, count(est_en_retard) as nb_livrees, count_if(est_en_retard) as nb_retards from {{ ref(&#39;fct_commandes&#39;) }} where id_fournisseur = &#39;F02&#39; group by mois order by mois&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">
@@ -1496,11 +1496,11 @@ margin-right: 0; }
 </div>
 <p>Nous avons une chance : les fichiers de septembre et d’octobre existent toujours. On peut donc rejouer l’histoire, en lançant le snapshot après <strong>chaque</strong> chargement :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a aria-label="1"></a><span class="fu">rm</span> commandes.duckdb</span>
-<span id="cb10-2"><a aria-label="2"></a><span class="ex">uv</span> run python ../scripts/load_data.py septembre</span>
+<span id="cb10-2"><a aria-label="2"></a><span class="ex">uv</span> run ../scripts/load_data.py septembre</span>
 <span id="cb10-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt build <span class="at">-s</span> +snap_fournisseurs</span>
-<span id="cb10-4"><a aria-label="4"></a><span class="ex">uv</span> run python ../scripts/load_data.py octobre</span>
+<span id="cb10-4"><a aria-label="4"></a><span class="ex">uv</span> run ../scripts/load_data.py octobre</span>
 <span id="cb10-5"><a aria-label="5"></a><span class="ex">uv</span> run dbt build <span class="at">-s</span> +snap_fournisseurs</span>
-<span id="cb10-6"><a aria-label="6"></a><span class="ex">uv</span> run python ../scripts/load_data.py novembre</span>
+<span id="cb10-6"><a aria-label="6"></a><span class="ex">uv</span> run ../scripts/load_data.py novembre</span>
 <span id="cb10-7"><a aria-label="7"></a><span class="ex">uv</span> run dbt build <span class="at">-s</span> +snap_fournisseurs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a aria-label="1"></a><span class="ex">uv</span> run dbt show <span class="at">--limit</span> 10 <span class="at">--inline</span> <span class="st">&quot;select id_fournisseur, delai_promis_jours, dbt_valid_from, dbt_valid_to from {{ ref(&#39;snap_fournisseurs&#39;) }} order by id_fournisseur, dbt_valid_from&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note no-icon callout-titled callout-style-default">

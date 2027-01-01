@@ -1305,9 +1305,9 @@ margin-right: 0; }
 <span id="cb3-18"><a aria-label="18"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Repartez d’une base vide et chargez les trois mois <strong>d’un coup</strong>. Plus besoin de lancer dbt entre deux :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a aria-label="1"></a><span class="fu">rm</span> commandes.duckdb</span>
-<span id="cb4-2"><a aria-label="2"></a><span class="ex">uv</span> run python ../scripts/load_data.py septembre</span>
-<span id="cb4-3"><a aria-label="3"></a><span class="ex">uv</span> run python ../scripts/load_data.py octobre</span>
-<span id="cb4-4"><a aria-label="4"></a><span class="ex">uv</span> run python ../scripts/load_data.py novembre</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a aria-label="2"></a><span class="ex">uv</span> run ../scripts/load_data.py septembre</span>
+<span id="cb4-3"><a aria-label="3"></a><span class="ex">uv</span> run ../scripts/load_data.py octobre</span>
+<span id="cb4-4"><a aria-label="4"></a><span class="ex">uv</span> run ../scripts/load_data.py novembre</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="étape-2-un-nouveau-grain-pour-le-staging" class="slide level2 scrollable">
 <h2>Étape 2 : un nouveau grain pour le staging</h2>

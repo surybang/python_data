@@ -1406,7 +1406,7 @@ margin-right: 0; }
 <span id="cb2-8"><a aria-label="8"></a><span class="kw">from</span> {{ <span class="kw">source</span>(<span class="st">&#39;raw&#39;</span>, <span class="st">&#39;commandes&#39;</span>) }}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>La table <code>raw.commandes</code> actuelle n’a pas cette colonne. Le plus simple est de repartir d’une base vide :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a aria-label="1"></a><span class="fu">rm</span> commandes.duckdb</span>
-<span id="cb3-2"><a aria-label="2"></a><span class="ex">uv</span> run python ../scripts/load_data.py septembre</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-2"><a aria-label="2"></a><span class="ex">uv</span> run ../scripts/load_data.py septembre</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -1599,7 +1599,7 @@ Summary: 22 total | 21 success | 1 warn</code></pre>
 <li>Combien de lignes le filtre va-t-il laisser passer ?</li>
 <li>Combien de lignes la table contiendra-t-elle ensuite ?</li>
 </ol>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a aria-label="1"></a><span class="ex">uv</span> run python ../scripts/load_data.py octobre</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a aria-label="1"></a><span class="ex">uv</span> run ../scripts/load_data.py octobre</span>
 <span id="cb10-2"><a aria-label="2"></a><span class="ex">uv</span> run dbt build</span>
 <span id="cb10-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt show <span class="at">--inline</span> <span class="st">&quot;select count(*) as nb_lignes, count(distinct id_commande) as nb_commandes, count(date_livraison) as nb_livrees from {{ ref(&#39;int_commandes_dedoublonnees&#39;) }}&quot;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-tip callout-titled callout-style-default">
@@ -1736,9 +1736,9 @@ select * from final
 <h2>Étape 5 : le casser exprès</h2>
 <p>Un modèle incrémental mal écrit ne plante pas, il donne un résultat faux. Mieux vaut l’avoir vu une fois. Cette suite de commandes rejoue l’histoire depuis le début :</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a aria-label="1"></a><span class="fu">rm</span> commandes.duckdb</span>
-<span id="cb16-2"><a aria-label="2"></a><span class="ex">uv</span> run python ../scripts/load_data.py septembre</span>
+<span id="cb16-2"><a aria-label="2"></a><span class="ex">uv</span> run ../scripts/load_data.py septembre</span>
 <span id="cb16-3"><a aria-label="3"></a><span class="ex">uv</span> run dbt build</span>
-<span id="cb16-4"><a aria-label="4"></a><span class="ex">uv</span> run python ../scripts/load_data.py octobre</span>
+<span id="cb16-4"><a aria-label="4"></a><span class="ex">uv</span> run ../scripts/load_data.py octobre</span>
 <span id="cb16-5"><a aria-label="5"></a><span class="ex">uv</span> run dbt build</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <h3 id="à-vous-de-réfléchir-la-mauvaise-date">🧠 À vous de réfléchir : la mauvaise date</h3>
 <p>Beaucoup d’exemples filtrent sur la date de l’événement. Remplacez le filtre par celui-ci :</p>
