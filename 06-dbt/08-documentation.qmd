@@ -250,7 +250,7 @@ sources:
 
 ```bash
 uv run dbt docs generate
-uv run dbt docs serve --no-open
+uv run dbt docs serve
 ```
 
 La première commande fabrique un site dans `target/`, la seconde l'affiche à l'adresse `http://127.0.0.1:8580`. Dans VSCode, ouvrez l'onglet **Ports**, à côté du terminal, et cliquez sur l'adresse du port 8580. `Ctrl + C` arrête le serveur.
@@ -275,7 +275,7 @@ On peut l'héberger comme n'importe quel site statique. Mais `target/` contient 
 
 ## Étape 6 : qui utilise cette table ?
 
-Vous voulez renommer `taux_retard_pct`. Quel tableau de bord allez-vous casser ? dbt connaît les modèles, pas ce qui vient après. On le lui dit avec une **exposition** :
+Vous voulez renommer `taux_retard_pct`. Quels *data-products* allez-vous casser ? dbt connaît les modèles, pas ce qui vient après. On le lui dit avec une **exposition** :
 
 ```yaml
 # models/marts/_exposures.yml
@@ -290,6 +290,17 @@ exposures:
       email: achats@exemple.fr
     depends_on:
       - ref('performance_fournisseurs')
+
+  - name: prediction_retard
+    label: "Prédiction des retards"
+    type: ml
+    description: "Estime, le jour de la commande, le risque qu'elle arrive en retard. Réentraîné chaque mois."
+    url: https://exemple.fr/modeles/prediction-retard
+    owner:
+      name: Équipe data science
+      email: data-science@exemple.fr
+    depends_on:
+      - ref('fct_commandes')
 ```
 
 Le tableau de bord fait maintenant partie du graphe du projet. On peut lister tout ce dont il a besoin :
@@ -312,7 +323,28 @@ commandes.staging.stg_fournisseurs
 ```
 :::
 
-Avant une modification, on sait qui prévenir. Et si `dbt build` échoue un matin, on sait quel tableau est concerné.
+On peut aussi partir d'un modèle : si vous modifiez `fct_commandes`, qui est touché ?
+
+```bash
+uv run dbt ls -s fct_commandes+ --resource-type exposure
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+commandes.marts.prediction_retard
+commandes.marts.tableau_de_bord_achats
+```
+:::
+
+Les deux. Le tableau de bord ne lit pas `fct_commandes` directement, mais il en dépend à travers `performance_fournisseurs`. Et le modèle de ML ne préviendra personne : si une colonne change de sens, il continuera de prédire, mais moins bien.
+
+`type` accepte cinq valeurs : `dashboard`, `notebook`, `analysis`, `ml` et `application`.
+
+Avant une modification, on sait maintenant qui prévenir. Et si `dbt build` échoue un matin, on sait quels tableaux et quels modèles sont touchés. Fini le « ah, je ne savais pas ».
+
+C'est aussi un vrai gain de gouvernance, car la règle vaut dans les deux sens : l'équipe data prévient les usages déclarés, et le métier déclare les siens. Si quelque chose casse alors que personne ne l'avait signalé, vous débloquez la carte « contre-uno » : pas déclaré, donc pas référencé, donc pas prévenu. 🤓C'est aussi un vrai gain de gouvernance, car la règle vaut dans les deux sens : l'équipe data prévient les usages déclarés, et le métier déclare les siens. Si quelque chose casse alors que personne ne l'avait signalé, vous débloquez la carte « contre-uno » : pas déclaré, donc pas référencé, donc pas prévenu. 🤓
 
 ## Étape 7 : la documentation dans la base
 

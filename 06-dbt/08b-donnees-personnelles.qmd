@@ -76,7 +76,7 @@ Pour chaque personne, le nom et l'e-mail du contact sont-ils nécessaires ?
 ## 💡 Voir la solution
 
 1. **Non.** Elle lit un total.
-2. **Non plus**, et c'est moins évident. Pour compter les personnes, il suffit de savoir que deux lignes concernent la même.
+2. **Pas pour construire les modèles**, et c'est moins évident. Pour compter les personnes, il suffit de savoir que deux lignes concernent la même. Vous en aurez besoin ponctuellement, pour vérifier un cas ou répondre à un métier.
 3. **Oui**, c'est son travail. Mais lui seul, et seulement pour ses fournisseurs.
 :::
 
@@ -85,14 +85,35 @@ La règle s'appelle le **besoin d'en connaître** : on donne accès à une donn�
 | Qui | Marts | Staging, avec une clé par personne | Identités |
 |---|---|---|---|
 | Toute l'entreprise | ✅ | ❌ | ❌ |
-| Équipe data | ✅ | ✅ | ❌ |
+| Équipe data | ✅ | ✅ | 🔑 Sur demande justifiée |
 | Les acheteurs concernés | ✅ | ✅ | ✅ |
+
+L'équipe data peut ouvrir les identités quand une tâche l'exige : répondre à un métier, ou vérifier un cas sur le terrain. Mais les modèles et les tableaux du quotidien s'en passent. Et on garde une trace de qui y a accédé, quand et pourquoi.
+
+:::{.callout-tip}
+## Envoyer, ou donner accès ?
+Un fichier envoyé par e-mail échappe à tout contrôle : on ne sait plus qui l'a, ni s'il a été supprimé. Si un métier demande souvent les noms, mieux vaut lui donner accès à une vue limitée à **ses** fournisseurs. Pour une demande ponctuelle, on n'envoie que les lignes et les colonnes nécessaires.
+:::
+
+:::{.callout-important}
+## On va faire comme si
+DuckDB n'a ni utilisateurs ni droits d'accès : qui ouvre la base lit tout. Ce chapitre est donc une **démonstration**. On range les données comme on le ferait en entreprise, dans des schémas séparés, et on imagine que chaque schéma n'est ouvert qu'aux bonnes personnes.
+
+Sur une vraie base de données (PostgreSQL, Oracle, Redshift, BigQuery...), ces droits existent et s'écrivent en SQL. Par exemple, sur PostgreSQL et Redshift :
+
+```{.sql}
+grant usage on schema identites to acheteurs;
+grant select on all tables in schema identites to acheteurs;
+```
+
+La syntaxe change d'une base à l'autre, pas l'idée : on donne un droit **à un groupe**, sur **un schéma**.
+:::
 
 ## Étape 3 : une clé à la place de la personne
 
-On remplace la personne par une **clé** sans signification, tirée au hasard. Le lien entre la clé et le nom est rangé ailleurs, dans une table de **correspondance** que peu de gens peuvent ouvrir :
+On remplace la personne par une **clé** sans signification, tirée au hasard. Le lien entre la clé et le nom est rangé dans une table de **correspondance**, dans un schéma à part, `identites`, que peu de gens peuvent ouvrir :
 
-| Ce que voit l'équipe data | Ce que voit l'acheteur |
+| Ce que l'équipe data voit au quotidien | Ce que voit l'acheteur |
 |---|---|
 | Réclamation 3, contact `9f2c41d07a3b` | `9f2c41d07a3b` : Marc Petit, marc.petit@plastico.example |
 
@@ -105,7 +126,9 @@ Faut-il créer ces clés dans un modèle dbt, ou dans le script de chargement ?
 :::{.callout-tip collapse="true"}
 ## 💡 Voir la solution
 
-Dans le **script**. Pour que dbt fasse le remplacement, les noms devraient d'abord entrer dans `raw`, où toute l'équipe data peut les lire. Le mieux est qu'ils n'y entrent **jamais**.
+Ici, dans le **script**. Toute l'équipe data lit `raw` : si les noms y entrent, tout le monde les voit.
+
+En entreprise, on fait souvent autrement : on charge tout dans `raw`, mais on le **ferme**. Seuls le compte qui fait tourner dbt et quelques personnes habilitées peuvent le lire, et le remplacement se fait dans le staging, ouvert au reste de l'équipe. C'est valable aussi, à condition que ces droits soient vraiment en place. Un `raw` ouvert à tous « en attendant » le reste souvent longtemps.
 :::
 
 ```python
@@ -125,22 +148,26 @@ lignes = duckdb.sql(f"""
     FROM read_csv('{URL}', all_varchar = true)
 """).fetchall()
 
-# 1. La correspondance, dans une base À PART, réservée à quelques personnes
-with duckdb.connect(RACINE / "identites.duckdb") as base:
+with duckdb.connect(RACINE / "commandes" / "commandes.duckdb") as base:
+    # 1. La correspondance, dans un schéma À PART, réservé à quelques personnes
+    base.execute("CREATE SCHEMA IF NOT EXISTS identites")
     base.execute("""
-        CREATE TABLE IF NOT EXISTS contacts (id_contact VARCHAR, nom VARCHAR, email VARCHAR)
+        CREATE TABLE IF NOT EXISTS identites.contacts (
+            id_contact VARCHAR,
+            nom VARCHAR,
+            email VARCHAR
+        )
     """)
-    cles = dict(base.execute("SELECT email, id_contact FROM contacts").fetchall())
+    cles = dict(base.execute("SELECT email, id_contact FROM identites.contacts").fetchall())
 
     for *_, nom, email in lignes:
         email = email.strip().lower()
         if email not in cles:  # une nouvelle personne : on lui tire une clé au hasard
             cles[email] = secrets.token_hex(6)
-            base.execute("INSERT INTO contacts VALUES (?, ?, ?)", [cles[email], nom, email])
+            base.execute("INSERT INTO identites.contacts VALUES (?, ?, ?)", [cles[email], nom, email])
 
-# 2. Les réclamations, pour les analyses : aucun nom, aucun e-mail
-maintenant = datetime.now()
-with duckdb.connect(RACINE / "commandes" / "commandes.duckdb") as base:
+    # 2. Les réclamations, pour les analyses : aucun nom, aucun e-mail
+    maintenant = datetime.now()
     base.execute("CREATE SCHEMA IF NOT EXISTS raw")
     base.execute("""
         CREATE OR REPLACE TABLE raw.reclamations (
@@ -294,30 +321,10 @@ La question a sa réponse : chez Plastico, une seule personne reçoit toutes les
 
 ### Et quand il faut vraiment le nom ?
 
-L'acheteur doit rappeler les contacts. Lui a accès aux deux bases, et peut les relier :
-
-```python
-# scripts/contacts_a_rappeler.py
-from pathlib import Path
-
-import duckdb
-
-RACINE = Path(__file__).parents[1]
-
-base = duckdb.connect(RACINE / "commandes" / "commandes.duckdb", read_only=True)
-base.execute(f"ATTACH '{RACINE / 'identites.duckdb'}' AS identites (READ_ONLY)")
-base.sql("""
-    SELECT contacts.nom, contacts.email, count(*) AS nb_reclamations
-    FROM raw.reclamations
-    INNER JOIN identites.contacts USING (id_contact)
-    GROUP BY ALL
-    ORDER BY nb_reclamations DESC, nom
-    LIMIT 3
-""").show()
-```
+Un acheteur doit rappeler les contacts les plus sollicités, et vous demande la liste. La demande est justifiée. Une jointure avec `identites` suffit, et on ne sort que les colonnes et les lignes utiles :
 
 ```bash
-uv run python ../scripts/contacts_a_rappeler.py
+uv run dbt show --limit 3 --inline "select contacts.nom, contacts.email, count(*) as nb_reclamations from {{ ref('stg_reclamations') }} as reclamations inner join identites.contacts as contacts on reclamations.id_contact = contacts.id_contact group by contacts.nom, contacts.email order by nb_reclamations desc"
 ```
 
 :::{.callout-note collapse="true" icon=false}
@@ -325,17 +332,18 @@ uv run python ../scripts/contacts_a_rappeler.py
 
 ```
 ┌───────────────┬────────────────────────────────┬─────────────────┐
-│      nom      │             email              │ nb_reclamations │
-│    varchar    │            varchar             │      int64      │
-├───────────────┼────────────────────────────────┼─────────────────┤
-│ Marc Petit    │ marc.petit@plastico.example    │              14 │
-│ Sophie Dubois │ sophie.dubois@boisplus.example │              10 │
-│ Julie Leroy   │ julie.leroy@logipack.example   │               6 │
+│ nom           ┆ email                          ┆ nb_reclamations │
+╞═══════════════╪════════════════════════════════╪═════════════════╡
+│ Marc Petit    ┆ marc.petit@plastico.example    ┆ 14              │
+│ Sophie Dubois ┆ sophie.dubois@boisplus.example ┆ 10              │
+│ Julie Leroy   ┆ julie.leroy@logipack.example   ┆ 6               │
 └───────────────┴────────────────────────────────┴─────────────────┘
 ```
 :::
 
-Quelqu'un qui n'a pas le fichier `identites.duckdb` obtient une erreur. On n'a rien caché à l'acheteur, et rien montré aux autres.
+Avec de vrais droits, quelqu'un qui n'a pas accès à `identites` obtiendrait une erreur à la place.
+
+Remarquez que cette requête n'est **pas** un modèle dbt. Un modèle écrirait les noms dans une table du projet, que toute l'équipe pourrait lire : on aurait défait tout le travail. Si la demande revient souvent, la bonne réponse est une vue dans le schéma `identites`, avec les mêmes droits que la table.
 
 ## Étape 5 : vérifier automatiquement
 
@@ -385,9 +393,9 @@ uv run dbt build
 ## Sortie attendue
 
 ```
-Passed [  0.04s] check marts_sans_donnee_personnelle
-Passed [  0.02s] check modeles_documentes
-Passed test  sans_coordonnees_stg_reclamations_motif [9 of 37 in 0.06s]
+Passed [  0.02s] check marts_sans_donnee_personnelle
+Passed [  0.01s] check modeles_documentes
+Passed test  sans_coordonnees_stg_reclamations_motif [19 of 37 in 0.02s]
 ==================== Execution Summary =====================
 Summary: 37 total | 37 success
 ```
@@ -410,8 +418,8 @@ Un test attrape des erreurs, il ne rend pas une donnée sûre. Pour du texte lib
 Léa Martin quitte Acier SA et demande l'effacement de ses données. Votre organisation a en principe **un mois** pour répondre. Le DPO confirme qu'il faut effacer. Vous supprimez sa ligne dans la table de correspondance :
 
 ```bash
-uv run python -c "import duckdb; duckdb.connect('../identites.duckdb').execute(\"DELETE FROM contacts WHERE email = 'lea.martin@acier-sa.example'\")"
-uv run python -c "import duckdb; duckdb.connect('../identites.duckdb').sql('SELECT nom FROM contacts ORDER BY nom').show()"
+uv run python -c "import duckdb; duckdb.connect('commandes.duckdb').execute(\"DELETE FROM identites.contacts WHERE email = 'lea.martin@acier-sa.example'\")"
+uv run python -c "import duckdb; duckdb.connect('commandes.duckdb').sql('SELECT nom FROM identites.contacts ORDER BY nom').show()"
 ```
 
 :::{.callout-note collapse="true" icon=false}
@@ -450,7 +458,7 @@ Les statistiques n'ont pas bougé, et le lien avec Léa est coupé.
    | Endroit | Contient Léa ? |
    |---|---|
    | `reclamations.csv`, dans le lake | Oui, en clair |
-   | `identites.duckdb` | Oui, en clair |
+   | `identites.contacts` | Oui, en clair |
    | `raw`, staging | Son ancienne clé, qui ne mène plus à personne |
    | Les sauvegardes | Oui, jusqu'à leur expiration |
    | Les exports envoyés par e-mail | Personne ne le sait, et c'est le vrai problème |
@@ -460,7 +468,7 @@ Les statistiques n'ont pas bougé, et le lien avec Léa est coupé.
 
 ## Étape 7 : et en entreprise ?
 
-Ici, la séparation tient à deux fichiers. Sur une plateforme comme BigQuery, le principe est le même, avec des **droits d'accès** : les identités vont dans un projet ou un jeu de données à part, et on ouvre chaque couche aux groupes du tableau de l'étape 2.
+Le rangement ne change pas : un schéma par niveau d'accès. Ce qui s'ajoute, ce sont les **droits**, que l'on ouvre aux groupes du tableau de l'étape 2. Pour des données très sensibles, on peut aller plus loin et mettre les identités dans une base ou un projet séparé, avec d'autres administrateurs.
 
 Deux habitudes comptent plus que l'outil :
 
@@ -482,8 +490,9 @@ Deux habitudes comptent plus que l'outil :
 - La première question n'est pas « comment cacher ? » mais « **qui en a besoin ?** ».
 - On ne charge pas ce qui ne sert à personne, et surtout pas le texte libre.
 - Une clé remplace la personne : on peut toujours compter et joindre.
-- La correspondance entre clé et identité est rangée **à part**, avec un accès restreint.
-- Le remplacement se fait **avant** `raw`, après avoir nettoyé la valeur.
+- La correspondance entre clé et identité est rangée dans un **schéma à part**, avec un accès restreint.
+- On ne fait jamais un modèle dbt qui recolle les noms aux données.
+- On remplace la personne par une clé **avant d'ouvrir la donnée aux autres** : avant `raw`, ou à la sortie d'un `raw` fermé.
 - Des données pseudonymisées restent personnelles.
 - Pour effacer une personne, il faut savoir où sont ses données. On dresse la liste avant qu'elle le demande.
 - On contacte le DPO au début du projet.
