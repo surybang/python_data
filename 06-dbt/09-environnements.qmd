@@ -1,0 +1,334 @@
+---
+title: "Développement et production"
+format:
+  html: default
+  revealjs:
+    output-file: 09-environnements-slides.html
+    embed-resources: true
+    scrollable: true
+format-links:
+  - format: revealjs
+    text: "Voir les slides"
+    icon: file-slides
+---
+
+:::{.callout-tip}
+Ce chapitre se suit dans un **terminal**. Ouvrez un service VSCode sur SSP Cloud, puis un terminal (menu *Terminal* → *New Terminal*) 👇
+
+[![Open In SSP Cloud](https://img.shields.io/badge/SSPCloud-Lancer%20VSCode-blue?logo=visualstudiocode)](https://datalab.sspcloud.fr/launcher/ide/vscode-python?autoLaunch=true)
+:::
+
+Il est 10 h. La directrice présente le tableau de bord des achats au comité. Au même moment, vous essayez une nouvelle règle de retard, et vous relancez dbt. Les chiffres changent à l'écran, devant tout le monde.
+
+Ce n'est pas encore arrivé, parce que vous êtes seul à lire vos tables. Ce chapitre crée une deuxième copie du projet, la **production** : celle que les autres lisent, et à laquelle vos essais ne touchent pas.
+
+:::{.callout-note}
+## Avant de commencer
+Placez-vous dans `commandes-dbt/commandes/`, avec le chapitre sur les données personnelles terminé. `uv run dbt build` doit passer.
+:::
+
+## Étape 1 : deux environnements
+
+Un **environnement** est un endroit complet où construire le projet. Le code est le même, les tables sont différentes :
+
+| | Développement (`dev`) | Production (`prod`) |
+|---|---|---|
+| **Pour qui ?** | Vous | Les métiers, les *data-products* |
+| **Si ça casse ?** | Personne ne le voit | Tout le monde le voit |
+| **Combien ?** | Un par personne | Un seul |
+| **Qui le lance ?** | Vous, quand vous voulez | Une machine, à heure fixe |
+
+Dans dbt, un environnement s'appelle une **cible** (*target*). Ajoutez `prod` dans `profiles.yml` :
+
+```yaml
+# profiles.yml
+commandes:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: commandes.duckdb
+      schema: dev_<user>   # mettez votre user ou un pseudo : dev_fho, dev_xxx ...
+    prod:
+      type: duckdb
+      path: commandes.duckdb
+      schema: prod
+```
+
+La ligne `target: dev` donne la cible **par défaut**. Pour viser la production, il faut l'écrire : `--target prod`.
+
+:::{.callout-note}
+## Une base ou deux ?
+Ici, les deux environnements sont dans le même fichier DuckDB, rangés dans des schémas différents. C'est pratique pour les comparer. En entreprise, on les sépare souvent davantage : deux bases, ou deux projets sur BigQuery, avec des droits différents. Au final, dans `profiles.yml`, seules les lignes de connexion changent.
+:::
+
+## Étape 2 : où vont les tables ?
+
+Avant de construire quoi que ce soit, demandons à dbt quelles tables il utiliserait. `dbt compile` montre le SQL sans l'exécuter :
+
+```bash
+uv run dbt compile --target prod --inline "select * from {{ ref('fct_commandes') }}"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+select * from "commandes"."prod_marts"."fct_commandes"
+```
+:::
+
+`ref('fct_commandes')` n'a pas changé, mais le schéma, oui : `prod_marts` au lieu de `dev_<user>_marts`. Voilà pourquoi on n'écrit jamais un nom de table en dur.
+
+### 🧠 À vous de réfléchir
+
+Dans `dbt_project.yml`, vous avez écrit `+schema: marts`. D'où vient `prod_marts` ? Est-ce un bon nom pour les collègues qui liront ces tables ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+dbt colle les deux morceaux : le schéma de la cible, `prod`, puis celui du dossier, `marts`. C'est la règle du chapitre 2, celle qui donne `dev_<user>_marts`.
+
+En développement, ce préfixe est indispensable : il sépare les personnes. En production, il n'a plus de raison d'être. En effet, `prod_marts.fct_commandes` ne dit rien de plus que `marts.fct_commandes`.
+:::
+
+## Étape 3 : des noms propres en production
+
+La règle qui colle les deux morceaux est une **macro** de dbt, `generate_schema_name`. Si vous en écrivez une du même nom dans votre projet, dbt utilise la vôtre :
+
+```sql
+-- macros/generate_schema_name.sql
+{% macro generate_schema_name(custom_schema_name, node) %}
+    {% if target.name == 'prod' and custom_schema_name is not none %}
+        {{ custom_schema_name | trim }}
+    {% else %}
+        {{ default__generate_schema_name(custom_schema_name, node) }}
+    {% endif %}
+{% endmacro %}
+```
+
+- `custom_schema_name` est ce que vous avez écrit après `+schema:`, par exemple `marts` ;
+- `target.name` est la cible choisie, `dev` ou `prod` ;
+- en production, on garde `marts` tout seul. Partout ailleurs, on laisse faire dbt.
+
+Vérifiez les deux cibles :
+
+```bash
+uv run dbt compile --inline "select * from {{ ref('fct_commandes') }}"
+uv run dbt compile --target prod --inline "select * from {{ ref('fct_commandes') }}"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+select * from "commandes"."dev_fho_marts"."fct_commandes"
+select * from "commandes"."marts"."fct_commandes"
+```
+:::
+
+### 🧠 À vous de réfléchir
+
+Un collègue trouve la condition inutile et simplifie la macro :
+
+```{.sql}
+{% macro generate_schema_name(custom_schema_name, node) %}
+    {{ custom_schema_name | trim }}
+{% endmacro %}
+```
+
+Il lance `uv run dbt build`, sans `--target`. Que se passe-t-il ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Il est en développement, mais ses tables vont dans `marts`. Il vient d'**écraser la production** avec ses essais, sans aucun message d'erreur.
+
+Le nom de la cible ne protège de rien. Ce qui sépare les environnements, c'est le **schéma** où dbt écrit. Après avoir touché à cette macro, on vérifie toujours les deux cibles avec `dbt compile`.
+:::
+
+:::{.callout-note collapse="true"}
+## dbt a déjà cette macro
+Une version toute prête existe : `generate_schema_name_for_env(custom_schema_name, node)`. En production, elle fait la même chose que la nôtre. En développement, elle met **tout** dans `dev_<user>`, sans séparer le staging des marts. On garde ici notre version, pour retrouver les mêmes couches des deux côtés.
+
+Source : [Custom schemas](https://docs.getdbt.com/docs/build/custom-schemas), documentation dbt.
+:::
+
+## Étape 4 : construire la production
+
+```bash
+uv run dbt build --target prod
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+Passed [  0.01s] check donnees_personnelles_signalees
+Passed [  0.01s] check marts_prefixes
+Passed [  0.01s] check modeles_documentes
+==================== Execution Summary =====================
+Finished 'build' successfully for target 'prod' [835ms]
+Summary: 43 total | 43 success
+```
+:::
+
+Regardez maintenant les schémas de la base :
+
+```bash
+uv run dbt show --limit 20 --inline "select table_schema, count(*) as nb_tables from information_schema.tables group by table_schema order by table_schema"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌──────────────────────┬───────────┐
+│ table_schema         ┆ nb_tables │
+╞══════════════════════╪═══════════╡
+│ coffre               ┆ 1         │
+│ dev_fho_intermediate ┆ 1         │
+│ dev_fho_marts        ┆ 6         │
+│ dev_fho_referentiel  ┆ 1         │
+│ dev_fho_staging      ┆ 3         │
+│ intermediate         ┆ 1         │
+│ marts                ┆ 6         │
+│ raw                  ┆ 3         │
+│ referentiel          ┆ 1         │
+│ staging              ┆ 3         │
+└──────────────────────┴───────────┘
+```
+:::
+
+Chaque couche existe deux fois, sauf `raw` et `coffre`. Ils ne sont pas construits par dbt : les deux environnements lisent les **mêmes données brutes**. Votre schéma de développement contient peut-être aussi d'anciennes tables, laissées par des modèles renommés. En production, tout est neuf.
+
+## Étape 5 : essayer sans rien casser
+
+Les achats se demandent ce que donnerait une règle plus souple : tolérer **un jour** de retard. Essayons. Dans `fct_commandes.sql`, modifiez la dernière étape :
+
+```{.sql}
+         , delai_reel_jours > delai_promis_jours + 1 as est_en_retard
+```
+
+Relancez ce modèle et ceux qui en dépendent, dans votre environnement :
+
+```bash
+uv run dbt run -s fct_commandes+
+```
+
+Puis comparez avec la production :
+
+```bash
+uv run dbt show --inline "select 'dev' as environnement, sum(nb_retards) as nb_retards from {{ ref('agg_performance_fournisseurs') }} union all select 'prod', sum(nb_retards) from marts.agg_performance_fournisseurs order by environnement"
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+┌───────────────┬────────────┐
+│ environnement ┆ nb_retards │
+╞═══════════════╪════════════╡
+│ dev           ┆ 106        │
+│ prod          ┆ 136        │
+└───────────────┴────────────┘
+```
+:::
+
+Vous avez votre réponse, et le tableau de bord de la directrice n'a pas bougé. Pour cette comparaison, on écrit `marts.` en dur : `ref()` ne connaît que l'environnement en cours. C'est acceptable dans une requête jetable, jamais dans un modèle.
+
+### 🧠 À vous de réfléchir
+
+On a lancé `dbt run`, et pas `dbt build`. Que se serait-il passé avec `build` ? Est-ce gênant ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+Le test unitaire `test_calcul_du_retard` aurait échoué : il dit qu'une commande promise en 3 jours et livrée en 4 est en retard. Avec la nouvelle règle, elle ne l'est plus.
+
+C'est exactement son travail. Pour un essai, on peut s'en passer. Si les achats adoptent la règle, on modifie le modèle **et** le test, ensemble. Le test garde la trace de ce qui a été décidé.
+:::
+
+Les achats préfèrent garder l'ancienne règle. Retirez le `+ 1`, puis reconstruisez :
+
+```bash
+uv run dbt build -s fct_commandes+
+```
+
+:::{.callout-note collapse="true" icon=false}
+## Sortie attendue
+
+```
+==================== Execution Summary =====================
+Summary: 11 total | 11 success
+```
+:::
+
+## Étape 6 : qui a le droit de lancer la production ?
+
+Vous venez de construire la production depuis votre terminal. Pour apprendre, c'est très bien. En entreprise, c'est justement ce qu'on évite.
+
+### 🧠 À vous de réfléchir
+
+Qu'est-ce qui peut mal tourner si chacun peut lancer `--target prod` depuis son ordinateur ?
+
+:::{.callout-tip collapse="true"}
+## 💡 Voir la solution
+
+- Votre code n'est pas forcément celui de git : vous pouvez construire la production avec une modification que **personne n'a relue**.
+- Deux personnes peuvent la lancer en même temps.
+- Le jour où un chiffre change, on ne sait pas qui l'a changé, ni avec quelle version.
+:::
+
+En entreprise, un **compte de service** lance la production : un compte qui appartient à une machine, pas à une personne. Il est le seul à pouvoir écrire dans `marts`, et il part toujours du code validé dans git. Les humains, eux, peuvent seulement lire. C'est ce compte que le chapitre précédent appelait « le compte qui fait tourner dbt ».
+
+:::{.callout-warning}
+## Le mot de passe de la production
+DuckDB n'en demande pas. Avec une autre base, il ne s'écrit jamais dans `profiles.yml` : ce fichier est dans git. On le lit dans une variable d'environnement, que seule la machine connaît :
+
+```{.yaml}
+    prod:
+      type: postgres
+      user: "{{ env_var('DBT_PROD_USER') }}"
+      password: "{{ env_var('DBT_PROD_PASSWORD') }}"
+```
+
+Sans cette variable, `--target prod` échoue sur votre ordinateur. C'est le but.
+:::
+
+:::{.callout-note collapse="true"}
+## Plus d'infos
+
+**Travailler à plusieurs.** `profiles.yml` est dans git, avec **votre** schéma dedans. Si une collègue récupère le projet sans y penser, elle écrit dans `dev_<user>`, chez vous. On peut lire le nom dans une variable :
+
+```{.yaml}
+      schema: "dev_{{ env_var('DBT_USER') }}"
+```
+
+Chacun l'indique une fois dans son terminal, avec `export DBT_USER=fho`. Sans elle, dbt s'arrête avec `environment variable 'DBT_USER' not found`, plutôt que d'écrire au mauvais endroit.
+
+**Un schéma par métier.** Les tables du dossier `achats/` vont dans `marts`, avec les autres. On peut leur donner leur propre schéma :
+
+```{.yaml}
+    marts:
+      +materialized: table
+      +schema: marts
+      achats:
+        +schema: achats
+```
+
+En production, `agg_performance_fournisseurs` irait alors dans `achats`, et en développement dans `dev_<user>_achats`. On peut ainsi ouvrir à un service **son** schéma, sans lui donner le reste.
+
+**D'autres environnements.** Entre `dev` et `prod`, beaucoup d'entreprises ajoutent des étapes : intégration, recette, préproduction... La *recette*, par exemple, permet au métier de valider les chiffres avant la mise en production. Renseignez-vous sur ce qui existe déjà chez vous. S'il n'y a rien, commencez avec `dev` et `prod`, et ajoutez un troisième environnement le jour où il vous manque vraiment.
+:::
+
+:::{.callout-important}
+## À retenir
+- Un environnement, c'est le **même code** et des **tables différentes**.
+- Chacun a son développement. Il n'y a qu'**une** production.
+- `dev` est la cible par défaut. Pour la production, on écrit `--target prod`.
+- `ref()` trouve la bonne table dans chaque environnement. Un nom écrit en dur, non.
+- `generate_schema_name` choisit le schéma : `dev_<user>_marts` en développement, `marts` en production.
+- Après avoir modifié cette macro, on vérifie les **deux** cibles avec `dbt compile`.
+- En entreprise, une machine lance la production, à partir du code validé dans git.
+:::

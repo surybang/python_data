@@ -96,6 +96,8 @@ website:
             href: 06-dbt/08-documentation.qmd
           - text: "Données personnelles"
             href: 06-dbt/08b-donnees-personnelles.qmd
+          - text: "Développement et production"
+            href: 06-dbt/09-environnements.qmd
       - section: "Cloud"
         href: 07-Cloud/index.qmd
         contents:
